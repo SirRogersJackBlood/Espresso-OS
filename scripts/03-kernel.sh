@@ -31,7 +31,7 @@ FRAGS="$ROOT/config/kernel/$EDITION.config"
 
 # Microcode built in, so it loads early with no separate initrd (both loaders)
 if [ "$UCODE" != none ]; then
-    FW_LIST=$(cd "$OUT/firmware" && find . -type f ! -name '*.asc' | sed 's|^\./||' | sort | tr '\n' ' ')
+    FW_LIST=$(cd "$OUT/firmware" && find . -type f ! -name '*.asc' ! -name 'README*' ! -name 'LICENSE*' | sed 's|^\./||' | sort | tr '\n' ' ')
     ./scripts/config \
         --set-str EXTRA_FIRMWARE "$FW_LIST" \
         --set-str EXTRA_FIRMWARE_DIR "$OUT/firmware"
