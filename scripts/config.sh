@@ -6,6 +6,7 @@ BUSYBOX_VER="${BUSYBOX_VER:-1.37.0}"
 
 EDITION="${EDITION:-core}"          # core | pentest | gui
 ISO_LABEL="${ISO_LABEL:-CORE}"
+UCODE="${UCODE:-none}"              # none | amd | intel | all (Phase 2)
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/src"                     # downloaded sources (gitignored)

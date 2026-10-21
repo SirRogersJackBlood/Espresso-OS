@@ -18,13 +18,24 @@ cd "linux-$KERNEL_VER"
 
 log "Configuring: tinyconfig + config/kernel/$EDITION.config"
 make ARCH=x86_64 tinyconfig
-./scripts/kconfig/merge_config.sh -m .config "$ROOT/config/kernel/$EDITION.config"
+FRAGS="$ROOT/config/kernel/$EDITION.config"
+[ "$UCODE" = none ] || FRAGS="$FRAGS $ROOT/config/kernel/ucode.config"
+# shellcheck disable=SC2086
+./scripts/kconfig/merge_config.sh -m .config $FRAGS
 
 # Embed the initramfs; map our build user to root inside it.
 ./scripts/config \
     --set-str INITRAMFS_SOURCE "$OUT/rootfs $OUT/initramfs.list" \
     --set-val INITRAMFS_ROOT_UID "$(id -u)" \
     --set-val INITRAMFS_ROOT_GID "$(id -g)"
+
+# Microcode built in, so it loads early with no separate initrd (both loaders)
+if [ "$UCODE" != none ]; then
+    FW_LIST=$(cd "$OUT/firmware" && find . -type f ! -name '*.asc' | sed 's|^\./||' | sort | tr '\n' ' ')
+    ./scripts/config \
+        --set-str EXTRA_FIRMWARE "$FW_LIST" \
+        --set-str EXTRA_FIRMWARE_DIR "$OUT/firmware"
+fi
 make ARCH=x86_64 olddefconfig
 
 log "Building kernel"
