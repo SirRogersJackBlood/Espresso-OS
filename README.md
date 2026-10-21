@@ -13,7 +13,7 @@ booted by GRUB on both legacy BIOS and UEFI. Built inside an Arch Linux VM.
 |---|---|
 | Tiny (core) | kernel + BusyBox (ash = `sh`), optional bash |
 | Pentest | core + 15–20 curated tools + own repo (RedTail-X, KRR) |
-| GUI | core + slim Wayland, ASCII-Magic aesthetic |
+| GUI | core + Hyprland (Wayland), ASCII-Magic aesthetic |
 
 ## Phases
 0. Build VM (VirtualBox) — `docs/00-build-vm.md`
