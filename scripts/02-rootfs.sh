@@ -1,0 +1,23 @@
+#!/bin/sh
+# Assemble the initramfs tree: BusyBox + our files from rootfs/.
+set -eu
+. "$(dirname "$0")/config.sh"
+
+R="$OUT/rootfs"
+[ -x "$R/bin/busybox" ] || { echo "Run 01-busybox.sh first"; exit 1; }
+
+log "Creating directory skeleton"
+mkdir -p "$R/dev" "$R/proc" "$R/sys" "$R/tmp" "$R/run" "$R/root" "$R/etc"
+
+log "Copying rootfs/ overlay"
+cp -a "$ROOT/rootfs/." "$R/"
+chmod 0755 "$R/init"
+
+# Device nodes need root to create; let the kernel add them via a cpio list.
+cat > "$OUT/initramfs.list" <<'EOF'
+dir /dev 0755 0 0
+nod /dev/console 0600 0 0 c 5 1
+nod /dev/null 0666 0 0 c 1 3
+EOF
+
+log "rootfs ready ($(du -sh "$R" | cut -f1))"

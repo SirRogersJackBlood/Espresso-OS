@@ -1,0 +1,12 @@
+#!/bin/sh
+# PID 1 for the Core edition.
+mount -t proc     proc /proc
+mount -t sysfs    sys  /sys
+mount -t devtmpfs dev  /dev 2>/dev/null
+mount -t tmpfs    tmp  /tmp
+
+clear
+cat /etc/motd
+
+# setsid + cttyhack gives the shell a real controlling TTY (job control, ^C)
+exec setsid cttyhack /bin/sh
