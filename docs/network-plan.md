@@ -43,6 +43,19 @@ core.iso
 | Ethernet: Broadcom | tg3, bnx2 | tigon, bnx2 |
 | USB Ethernet dongles | cdc_ether, r8152, ax88179, asix | rtl_nic |
 
-## Open questions
-- "gskill" network cards — which hardware is meant?
-- "Windows native and unix" — which drivers is this?
+## Newest Windows-brand laptops (Linux on new hardware)
+| Chip | Driver | Needs |
+|---|---|---|
+| Intel BE200/BE201/BE202 (Wi-Fi 7), AX211/AX411 | iwlwifi + iwlmld/iwlmvm | recent kernel + newest iwlwifi firmware |
+| Realtek RTL8852x / RTL8922AE (Wi-Fi 6/6E/7) | rtw89 | recent kernel + rtw89 firmware |
+| MediaTek MT7922 / MT7925 (AMD laptops) | mt7921e / mt7925e | mediatek firmware |
+| Qualcomm WCN785x / FastConnect 7800 | ath12k | ath12k firmware + board files |
+| Ethernet 2.5/5 GbE: Intel I225/I226, Realtek RTL8125/8126 | igc, r8169 | rtl_nic firmware |
+
+Rule: new laptops need the **newest kernel + newest linux-firmware** we can
+ship. Always pin the latest linux-firmware release in the build.
+
+## GbE coverage (wired)
+- 1 GbE: e1000/e1000e (Intel), r8169 (Realtek), alx (Killer E2x00), tg3/bnx2 (Broadcom), sky2/skge (Marvell)
+- 2.5/5 GbE: igc (Intel I225/I226), r8169 (RTL8125/8126), atlantic (Aquantia/Marvell AQtion)
+- USB: r8152, ax88179_178a, asix, cdc_ether, cdc_ncm
