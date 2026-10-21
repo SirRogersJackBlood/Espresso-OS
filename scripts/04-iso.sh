@@ -20,11 +20,11 @@ PROMPT 0
 TIMEOUT 0
 LABEL core
   KERNEL /boot/vmlinuz
-  APPEND quiet
 EOF
 
 log "UEFI: EFISTUB in a FAT image"
-# TODO(size): kernel is stored twice (ISO tree + FAT image). Optimize later.
+# Kernel is stored twice (ISO tree for ISOLINUX + FAT for UEFI). Unavoidable:
+# BIOS loaders read ISO9660, UEFI firmware reads only FAT. See docs/notes-size.md
 KB=$(( $(du -k "$OUT/vmlinuz" | cut -f1) + 512 ))
 rm -f "$ISO/efiboot.img"
 mkfs.fat -C -n EFIBOOT "$ISO/efiboot.img" "$KB" >/dev/null
