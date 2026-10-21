@@ -14,6 +14,14 @@ cp -a "$ROOT/rootfs/." "$R/"
 chmod 0755 "$R/init"
 [ -d "$R/bin" ] && chmod 0755 "$R"/bin/* 2>/dev/null || true
 
+# RedSquash: the net pack ships as erasure-coded shares, reassembled at boot.
+# redtail must live in the initramfs (embedded into the kernel at step 03).
+if [ "$CORE_NET" = 1 ]; then
+    log "Building redtail into initramfs (RedSquash reassembly)"
+    "${CC:-cc}" -O2 -std=c99 -D_POSIX_C_SOURCE=200809L -static -s \
+        -o "$R/bin/redtail" "$ROOT/tools/redtail/redtail.c"
+fi
+
 # Device nodes need root to create; let the kernel add them via a cpio list.
 cat > "$OUT/initramfs.list" <<'EOF'
 dir /dev 0755 0 0

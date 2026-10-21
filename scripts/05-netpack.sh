@@ -51,5 +51,7 @@ if [ "$NKO" -eq 0 ]; then
     exit 1
 fi
 
-mksquashfs "$PACK" "$OUT/net.sqfs" -comp xz -b 1M -noappend -no-progress >/dev/null
-log "net.sqfs ready: $(du -h "$OUT/net.sqfs" | cut -f1)"
+# RedSquash: compress to SquashFS-xz, then erasure-code into shares.
+[ -x "$ROOT/tools/redtail/redtail" ] || make -C "$ROOT/tools/redtail" >/dev/null
+sh "$ROOT/scripts/redsquash.sh" pack "$PACK" "$OUT/net.rsq"
+log "net.rsq ready: $(du -sh "$OUT/net.rsq" | cut -f1)"

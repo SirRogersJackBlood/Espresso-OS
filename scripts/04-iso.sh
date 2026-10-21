@@ -12,10 +12,11 @@ rm -rf "$ISO"
 mkdir -p "$ISO/boot" "$ISO/isolinux"
 cp "$OUT/vmlinuz" "$ISO/boot/vmlinuz"
 
-# Optional network pack: Core finds /net.sqfs on the boot medium and mounts it.
-if [ "$CORE_NET" = 1 ] && [ -f "$OUT/net.sqfs" ]; then
-    cp "$OUT/net.sqfs" "$ISO/net.sqfs"
-    log "Including net.sqfs ($(du -h "$OUT/net.sqfs" | cut -f1))"
+# Optional RedSquash network pack: Core finds /net.rsq on the medium,
+# reassembles the SquashFS from its shares, and mounts it.
+if [ "$CORE_NET" = 1 ] && [ -d "$OUT/net.rsq" ]; then
+    cp -r "$OUT/net.rsq" "$ISO/net.rsq"
+    log "Including net.rsq ($(du -sh "$OUT/net.rsq" | cut -f1))"
 fi
 
 log "BIOS: ISOLINUX"

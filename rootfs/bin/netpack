@@ -1,16 +1,18 @@
 #!/bin/sh
-# Find, mount, and activate the net.sqfs driver pack from the boot medium.
+# Find the RedSquash net pack (net.rsq) on the boot medium, reassemble the
+# SquashFS from its erasure shares, mount it, and expose its drivers/firmware.
 # Usage: netpack on | off | status
 set -eu
 MNT=/run/netpack
-SQFS=net.sqfs
+IMG=/run/net.sqfs
+RSQ=net.rsq
 
 find_medium() {
     for dev in /dev/sr0 /dev/sr1 /dev/sda1 /dev/sda /dev/sdb1 /dev/sdb; do
         [ -b "$dev" ] || continue
         mkdir -p /run/medium
         if mount -o ro "$dev" /run/medium 2>/dev/null; then
-            [ -f "/run/medium/$SQFS" ] && { echo /run/medium; return 0; }
+            [ -d "/run/medium/$RSQ" ] && { echo /run/medium; return 0; }
             umount /run/medium 2>/dev/null
         fi
     done
@@ -19,11 +21,13 @@ find_medium() {
 
 case "${1:-status}" in
 on)
-    [ -d "$MNT" ] && grep -q "$MNT" /proc/mounts && { echo "already on"; exit 0; }
-    MED=$(find_medium) || { echo "netpack: no $SQFS found on boot medium" >&2; exit 1; }
+    grep -q "$MNT" /proc/mounts 2>/dev/null && { echo "already on"; exit 0; }
+    MED=$(find_medium) || { echo "netpack: no $RSQ found on boot medium" >&2; exit 1; }
+    echo "netpack: reassembling pack from erasure shares..."
+    redtail decode "$MED/$RSQ" "$IMG" || { echo "netpack: decode failed" >&2; exit 1; }
     mkdir -p "$MNT"
-    mount -t squashfs -o ro "$MED/$SQFS" "$MNT"
-    # Expose the pack's modules and firmware to the kernel tools.
+    mount -t squashfs -o ro "$IMG" "$MNT"
+    rm -f "$IMG"                                  # loop keeps the image open
     mkdir -p /lib/modules /lib/firmware
     mount --bind "$MNT/lib/firmware" /lib/firmware 2>/dev/null || \
         cp -rs "$MNT/lib/firmware/." /lib/firmware/ 2>/dev/null || true
