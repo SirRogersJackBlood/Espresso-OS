@@ -47,7 +47,13 @@ for sub in iwlwifi-* ipw2100-* ipw2200-* iwlegacy ath9k_htc ath10k ath11k ath12k
     cp -r "$FWSRC"/$sub "$PACK/lib/firmware/" 2>/dev/null || true
 done
 
-log "Modules: $(find "$PACK/lib/modules" -name '*.ko' | wc -l), firmware: $(find "$PACK/lib/firmware" -type f | wc -l) files, raw $(du -sh "$PACK" | cut -f1)"
+NKO=$(find "$PACK/lib/modules" -name '*.ko' | wc -l)
+log "Modules: $NKO, firmware: $(find "$PACK/lib/firmware" -type f | wc -l) files, raw $(du -sh "$PACK" | cut -f1)"
+if [ "$NKO" -eq 0 ]; then
+    echo "ERROR: 0 modules built. The =m driver symbols were dropped at kernel" >&2
+    echo "config time (unmet deps). Check: grep IWLWIFI '$OUT/kernel.config'" >&2
+    exit 1
+fi
 
 mksquashfs "$PACK" "$OUT/net.sqfs" -comp xz -b 1M -noappend -no-progress >/dev/null
 log "net.sqfs ready: $(du -h "$OUT/net.sqfs" | cut -f1)"
