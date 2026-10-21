@@ -5,8 +5,15 @@ mount -t sysfs    sys  /sys
 mount -t devtmpfs dev  /dev 2>/dev/null
 mount -t tmpfs    tmp  /tmp
 
+# If a net.sqfs pack shipped on the boot medium, remember where to find it.
+# (Actual mount is on-demand via `netpack` so plain Core pays nothing.)
+for d in /sys/block/sr0 /sys/block/sda /sys/block/sdb; do
+    [ -e "$d" ] && echo "netpack: run 'netpack on' to enable Wi-Fi/Ethernet drivers" > /etc/netpack.hint && break
+done 2>/dev/null
+
 clear
 cat /etc/motd
+[ -f /etc/netpack.hint ] && cat /etc/netpack.hint
 
 # setsid + cttyhack gives the shell a real controlling TTY (job control, ^C)
 exec setsid cttyhack /bin/sh

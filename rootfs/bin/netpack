@@ -1,0 +1,44 @@
+#!/bin/sh
+# Find, mount, and activate the net.sqfs driver pack from the boot medium.
+# Usage: netpack on | off | status
+set -eu
+MNT=/run/netpack
+SQFS=net.sqfs
+
+find_medium() {
+    for dev in /dev/sr0 /dev/sr1 /dev/sda1 /dev/sda /dev/sdb1 /dev/sdb; do
+        [ -b "$dev" ] || continue
+        mkdir -p /run/medium
+        if mount -o ro "$dev" /run/medium 2>/dev/null; then
+            [ -f "/run/medium/$SQFS" ] && { echo /run/medium; return 0; }
+            umount /run/medium 2>/dev/null
+        fi
+    done
+    return 1
+}
+
+case "${1:-status}" in
+on)
+    [ -d "$MNT" ] && grep -q "$MNT" /proc/mounts && { echo "already on"; exit 0; }
+    MED=$(find_medium) || { echo "netpack: no $SQFS found on boot medium" >&2; exit 1; }
+    mkdir -p "$MNT"
+    mount -t squashfs -o ro "$MED/$SQFS" "$MNT"
+    # Expose the pack's modules and firmware to the kernel tools.
+    mkdir -p /lib/modules /lib/firmware
+    mount --bind "$MNT/lib/firmware" /lib/firmware 2>/dev/null || \
+        cp -rs "$MNT/lib/firmware/." /lib/firmware/ 2>/dev/null || true
+    for m in "$MNT"/lib/modules/*; do
+        [ -d "$m" ] && ln -sfn "$m" "/lib/modules/${m##*/}"
+    done
+    echo "netpack: on ($(find "$MNT"/lib/modules -name '*.ko' 2>/dev/null | wc -l) modules). Try: modprobe <driver>; iw dev"
+    ;;
+off)
+    umount "$MNT" 2>/dev/null || true
+    echo "netpack: off"
+    ;;
+status)
+    if grep -q "$MNT" /proc/mounts 2>/dev/null; then echo "netpack: on"; else echo "netpack: off"; fi
+    ;;
+*)
+    echo "usage: netpack on|off|status" >&2; exit 2 ;;
+esac

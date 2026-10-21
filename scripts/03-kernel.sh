@@ -20,6 +20,7 @@ log "Configuring: tinyconfig + config/kernel/$EDITION.config"
 make ARCH=x86_64 tinyconfig
 FRAGS="$ROOT/config/kernel/$EDITION.config"
 [ "$UCODE" = none ] || FRAGS="$FRAGS $ROOT/config/kernel/ucode.config"
+[ "$CORE_NET" = 1 ] && FRAGS="$FRAGS $ROOT/config/kernel/net.config"
 # shellcheck disable=SC2086
 ./scripts/kconfig/merge_config.sh -m .config $FRAGS
 

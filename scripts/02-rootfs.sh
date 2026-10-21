@@ -12,6 +12,7 @@ mkdir -p "$R/dev" "$R/proc" "$R/sys" "$R/tmp" "$R/run" "$R/root" "$R/etc"
 log "Copying rootfs/ overlay"
 cp -a "$ROOT/rootfs/." "$R/"
 chmod 0755 "$R/init"
+[ -d "$R/bin" ] && chmod 0755 "$R"/bin/* 2>/dev/null || true
 
 # Device nodes need root to create; let the kernel add them via a cpio list.
 cat > "$OUT/initramfs.list" <<'EOF'

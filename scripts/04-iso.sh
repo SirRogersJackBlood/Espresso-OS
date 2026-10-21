@@ -12,6 +12,12 @@ rm -rf "$ISO"
 mkdir -p "$ISO/boot" "$ISO/isolinux"
 cp "$OUT/vmlinuz" "$ISO/boot/vmlinuz"
 
+# Optional network pack: Core finds /net.sqfs on the boot medium and mounts it.
+if [ "$CORE_NET" = 1 ] && [ -f "$OUT/net.sqfs" ]; then
+    cp "$OUT/net.sqfs" "$ISO/net.sqfs"
+    log "Including net.sqfs ($(du -h "$OUT/net.sqfs" | cut -f1))"
+fi
+
 log "BIOS: ISOLINUX"
 cp "$SYSLINUX/isolinux.bin" "$SYSLINUX/ldlinux.c32" "$ISO/isolinux/"
 cat > "$ISO/isolinux/isolinux.cfg" <<'EOF'
