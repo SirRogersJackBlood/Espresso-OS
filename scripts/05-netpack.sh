@@ -18,19 +18,15 @@ PACK="$OUT/netpack"
 rm -rf "$PACK"
 mkdir -p "$PACK/lib/modules/$KREL" "$PACK/lib/firmware"
 
-# --- Module families to include (net/ subtree + deps) ---
-MODS="wireless ethernet net/usb"
-
-log "Building modules (this re-runs make modules for the net subtree)"
-make -C "$KSRC" ARCH=x86_64 -j"$JOBS" modules >/dev/null 2>&1 || true
-for d in $MODS; do
-    find "$KSRC/drivers/$d" -name '*.ko' 2>/dev/null
-done | while read -r ko; do
-    install -D "$ko" "$PACK/lib/modules/$KREL/${ko#"$KSRC"/}"
-done
-
-cp "$KSRC/modules.order" "$KSRC/modules.builtin" "$PACK/lib/modules/$KREL/" 2>/dev/null || true
-depmod -b "$PACK" "$KREL" 2>/dev/null || log "depmod warning (ok if run outside target)"
+# Build all =m modules, then install the full set (handles every drivers/net/*
+# path and inter-module deps). The net drivers pull in cfg80211/mac80211 etc.
+log "Building modules"
+make -C "$KSRC" ARCH=x86_64 -j"$JOBS" modules
+log "Installing modules into pack"
+make -C "$KSRC" ARCH=x86_64 INSTALL_MOD_PATH="$PACK" \
+     INSTALL_MOD_STRIP=1 modules_install >/dev/null
+# Drop the build/source symlinks modules_install leaves behind.
+rm -f "$PACK/lib/modules/$KREL/build" "$PACK/lib/modules/$KREL/source"
 
 # --- Firmware: only files the included modules request ---
 FWSRC="$SRC/linux-firmware-$LINUX_FW_VER"
