@@ -36,12 +36,26 @@ if [ ! -d "$FWSRC" ]; then
     [ -f "$T.tar.xz" ] || curl -fLO "https://cdn.kernel.org/pub/linux/kernel/firmware/$T.tar.xz"
     tar xf "$T.tar.xz"
 fi
-# Firmware dirs matching our driver families (keep broad; prune later)
-for sub in iwlwifi-* ipw2100-* ipw2200-* iwlegacy ath9k_htc ath10k ath11k ath12k \
-           rtw88 rtw89 rtlwifi rtl_nic mediatek mrvl brcm b43 htc_*.fw \
-           rt2860.bin rt2870.bin rt2*.bin mt7*.bin; do
-    cp -r "$FWSRC"/$sub "$PACK/lib/firmware/" 2>/dev/null || true
-done
+# Copy only the firmware each built module names (modinfo -F firmware), each
+# installed at the flat path the kernel requests. linux-firmware keeps files
+# in vendor subdirs (intel/iwlwifi/...), so resolve by basename across the tree.
+log "Collecting firmware the modules request"
+for ko in $(find "$PACK/lib/modules" -name '*.ko'); do
+    modinfo -F firmware "$ko" 2>/dev/null
+done | sort -u | sed '/^$/d' > "$OUT/fw.want"
+# One pass: basename<TAB>fullpath index of the whole firmware tree.
+find "$FWSRC" -type f -printf '%f\t%p\n' 2>/dev/null | sort -u > "$OUT/fw.index"
+: > "$OUT/fw.miss"
+while read -r fw; do
+    src="$FWSRC/$fw"                                   # exact (subdir-pathed request)
+    [ -f "$src" ] || src=$(awk -F'\t' -v b="${fw##*/}" '$1==b{print $2; exit}' "$OUT/fw.index")
+    if [ -n "$src" ] && [ -f "$src" ]; then
+        install -D "$src" "$PACK/lib/firmware/$fw"
+    else
+        echo "$fw" >> "$OUT/fw.miss"
+    fi
+done < "$OUT/fw.want"
+log "Firmware: $(find "$PACK/lib/firmware" -type f | wc -l) of $(wc -l < "$OUT/fw.want") requested ($(wc -l < "$OUT/fw.miss") unavailable — need none or restricted license)"
 
 NKO=$(find "$PACK/lib/modules" -name '*.ko' | wc -l)
 log "Modules: $NKO, firmware: $(find "$PACK/lib/firmware" -type f | wc -l) files, raw $(du -sh "$PACK" | cut -f1)"

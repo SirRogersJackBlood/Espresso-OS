@@ -1,3 +1,7 @@
 out/
 src/
 *.iso
+
+fw.want
+fw.miss
+fw.index
