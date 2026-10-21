@@ -141,28 +141,6 @@ static void sha256(const uint8_t *p, size_t len, uint8_t out[32])
 	sha256_final(&s, out);
 }
 
-static void hex(const uint8_t h[32], char out[65])
-{
-	int i;
-
-	for (i = 0; i < 32; i++)
-		sprintf(out + 2 * i, "%02x", h[i]);
-}
-
-static int unhex(const char *in, uint8_t h[32])
-{
-	int i;
-	unsigned v;
-
-	if (strlen(in) != 64)
-		return -1;
-	for (i = 0; i < 32; i++) {
-		if (sscanf(in + 2 * i, "%2x", &v) != 1)
-			return -1;
-		h[i] = (uint8_t)v;
-	}
-	return 0;
-}
 
 /* --------------------------------------------------------------- GF(2^8) */
 
@@ -360,49 +338,104 @@ static char *shard_path(const char *dir, int s)
 }
 
 /*
- * manifest:
- *   REDTAILX 1
- *   file <total_len> <sha256>
- *   stripes <count>
- *   s <len> <sha256> <shard0_sha256> ... <shard5_sha256>    (one per stripe)
+ * Slim binary manifest (little-endian):
+ *   magic "RTX2"            4 bytes
+ *   htrunc                  1 byte   per-hash stored length (HTRUNC)
+ *   total_len               8 bytes  whole file size
+ *   count                   8 bytes  stripe count
+ *   file_hash               32 bytes full SHA-256 of the file
+ *   per stripe:             7 * htrunc bytes
+ *       stripe_hash[htrunc]           left bytes of the stripe's SHA-256
+ *       shard_hash[6][htrunc]         left bytes of each shard's SHA-256
+ *
+ * Per-stripe length is NOT stored: every stripe is STRIPE_SIZE except the
+ * last, which is total_len - (count-1)*STRIPE_SIZE. Hashes are left-truncated
+ * (leftmost HTRUNC bytes) — enough to pin which shard is bad; the full
+ * file_hash still guarantees end-to-end integrity.
  */
+#define HTRUNC 8
+
+static void put_le(FILE *f, uint64_t v, int n)
+{
+	int i;
+
+	for (i = 0; i < n; i++)
+		fputc((int)(v >> (8 * i)) & 0xff, f);
+}
+
+static uint64_t get_le(FILE *f, int n)
+{
+	uint64_t v = 0;
+	int i, c;
+
+	for (i = 0; i < n; i++) {
+		if ((c = fgetc(f)) == EOF)
+			die("short manifest");
+		v |= (uint64_t)(c & 0xff) << (8 * i);
+	}
+	return v;
+}
+
+static void write_manifest(const char *dir, uint64_t total, const uint8_t fhash[32],
+			   const struct stripe *st, size_t count)
+{
+	FILE *fm = fopen(path(dir, "manifest"), "wb");
+	size_t n;
+	int s;
+
+	if (!fm)
+		die("cannot create manifest");
+	fwrite("RTX2", 1, 4, fm);
+	fputc(HTRUNC, fm);
+	put_le(fm, total, 8);
+	put_le(fm, count, 8);
+	fwrite(fhash, 1, 32, fm);
+	for (n = 0; n < count; n++) {
+		fwrite(st[n].hash, 1, HTRUNC, fm);
+		for (s = 0; s < TOTAL_SHARDS; s++)
+			fwrite(st[n].shard_hash[s], 1, HTRUNC, fm);
+	}
+	if (fclose(fm))
+		die("write failed");
+}
+
 static struct stripe *read_manifest(const char *dir, uint64_t *flen,
 				    uint8_t fhash[32], size_t *count)
 {
-	FILE *f = fopen(path(dir, "manifest"), "r");
-	char line[1024], h[TOTAL_SHARDS + 1][80];
-	unsigned long long len;
+	FILE *f = fopen(path(dir, "manifest"), "rb");
+	char magic[4];
 	struct stripe *st;
-	size_t i, n;
-	int s;
+	uint64_t total, n;
+	size_t i, left;
+	int s, htrunc;
 
 	if (!f)
 		die("cannot open manifest");
-	if (!fgets(line, sizeof(line), f) || strncmp(line, MAGIC, strlen(MAGIC)))
+	if (fread(magic, 1, 4, f) != 4 || memcmp(magic, "RTX2", 4))
 		die("not a RedTail-X manifest");
-	if (!fgets(line, sizeof(line), f) ||
-	    sscanf(line, "file %llu %79s", &len, h[0]) != 2 || unhex(h[0], fhash))
-		die("bad manifest file line");
-	*flen = len;
-	if (!fgets(line, sizeof(line), f) || sscanf(line, "stripes %zu", &n) != 1)
-		die("bad manifest stripes line");
-	st = calloc(n ? n : 1, sizeof(*st));
+	if ((htrunc = fgetc(f)) < 1 || htrunc > 32)
+		die("bad manifest hash length");
+	total = get_le(f, 8);
+	n = get_le(f, 8);
+	if (fread(fhash, 1, 32, f) != 32)
+		die("short manifest");
+	*flen = total;
+	st = calloc(n ? (size_t)n : 1, sizeof(*st));
 	if (!st)
 		die("out of memory");
+	left = (size_t)total;
 	for (i = 0; i < n; i++) {
-		if (!fgets(line, sizeof(line), f) ||
-		    sscanf(line, "s %llu %79s %79s %79s %79s %79s %79s %79s", &len,
-			   h[0], h[1], h[2], h[3], h[4], h[5], h[6]) != 8 ||
-		    len < 1 || len > STRIPE_SIZE || unhex(h[0], st[i].hash))
-			die("bad manifest stripe line");
-		st[i].len = (size_t)len;
+		st[i].len = left < STRIPE_SIZE ? left : STRIPE_SIZE;
 		st[i].share_len = (st[i].len + DATA_SHARDS - 1) / DATA_SHARDS;
+		left -= st[i].len;
+		if (fread(st[i].hash, 1, (size_t)htrunc, f) != (size_t)htrunc)
+			die("short manifest");
 		for (s = 0; s < TOTAL_SHARDS; s++)
-			if (unhex(h[s + 1], st[i].shard_hash[s]))
-				die("bad shard hash in manifest");
+			if (fread(st[i].shard_hash[s], 1, (size_t)htrunc, f) != (size_t)htrunc)
+				die("short manifest");
 	}
 	fclose(f);
-	*count = n;
+	*count = (size_t)n;
 	return st;
 }
 
@@ -410,13 +443,12 @@ static struct stripe *read_manifest(const char *dir, uint64_t *flen,
 
 static int cmd_encode(const char *in, const char *dir)
 {
-	FILE *fi = fopen(in, "rb"), *fo[TOTAL_SHARDS], *fm;
+	FILE *fi = fopen(in, "rb"), *fo[TOTAL_SHARDS];
 	uint8_t *data = malloc(STRIPE_SIZE), fhash[32];
 	struct sha256 fs;
 	struct stripe *st = NULL;
 	size_t n, count = 0, cap = 0;
 	uint64_t total = 0;
-	char hx[65];
 	int s;
 
 	if (!fi)
@@ -454,22 +486,7 @@ static int cmd_encode(const char *in, const char *dir)
 		if (fclose(fo[s]))
 			die("write failed");
 
-	if (!(fm = fopen(path(dir, "manifest"), "w")))
-		die("cannot create manifest");
-	hex(fhash, hx);
-	fprintf(fm, "%s\nfile %llu %s\nstripes %zu\n", MAGIC,
-		(unsigned long long)total, hx, count);
-	for (n = 0; n < count; n++) {
-		hex(st[n].hash, hx);
-		fprintf(fm, "s %zu %s", st[n].len, hx);
-		for (s = 0; s < TOTAL_SHARDS; s++) {
-			hex(st[n].shard_hash[s], hx);
-			fprintf(fm, " %s", hx);
-		}
-		fputc('\n', fm);
-	}
-	if (fclose(fm))
-		die("write failed");
+	write_manifest(dir, total, fhash, st, count);
 	fclose(fi);
 	printf("encoded %llu bytes in %zu stripes -> %s\n",
 	       (unsigned long long)total, count, dir);
@@ -509,7 +526,7 @@ static int cmd_decode(const char *dir, const char *out)
 			if (fi[s] && fread(shards[s], 1, st[i].share_len, fi[s]) ==
 				     st[i].share_len) {
 				sha256(shards[s], st[i].share_len, h);
-				good[s] = !memcmp(h, st[i].shard_hash[s], 32);
+				good[s] = !memcmp(h, st[i].shard_hash[s], HTRUNC);
 			}
 			bad_total += !good[s];
 			ngood += good[s];
@@ -540,7 +557,7 @@ static int cmd_decode(const char *dir, const char *out)
 			left -= take;
 		}
 		sha256_final(&ss, h);
-		if (memcmp(h, st[i].hash, 32)) {
+		if (memcmp(h, st[i].hash, HTRUNC)) {
 			fprintf(stderr, "redtail: stripe %zu: hash mismatch after rebuild\n", i);
 			return 1;
 		}
