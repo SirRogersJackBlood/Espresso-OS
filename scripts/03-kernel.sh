@@ -39,6 +39,17 @@ if [ "$UCODE" != none ]; then
 fi
 make ARCH=x86_64 olddefconfig
 
+# Warn loudly about any =y/=m symbol a fragment requested that olddefconfig
+# dropped (almost always an unmet dependency, like CONFIG_BLOCK off).
+# shellcheck disable=SC2086
+DROPPED=$(cat $FRAGS | sed -n 's/^\(CONFIG_[A-Z0-9_]*\)=[ym]$/\1/p' | sort -u | while read -r sym; do
+    grep -q "^$sym=" .config || echo "$sym"
+done)
+if [ -n "$DROPPED" ]; then
+    log "WARNING: these requested symbols were dropped (unmet deps):"
+    echo "$DROPPED" | sed 's/^/    /'
+fi
+
 log "Building kernel"
 make ARCH=x86_64 -j"$JOBS" bzImage
 cp arch/x86/boot/bzImage "$OUT/vmlinuz"
