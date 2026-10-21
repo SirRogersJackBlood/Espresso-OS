@@ -22,6 +22,6 @@ a disk until a final "Write changes? [y/N]" confirmation.
 8. Summary screen → confirm → install → reboot
 
 ## Open decisions
-- [ ] Encryption offered on Core too?
-- [ ] Dual-boot with Windows supported?
-- [ ] Text menus only, or `dialog`-style boxes (adds a dependency)?
+- [x] Encryption offered on Core: yes (needs dm-crypt in kernel + static cryptsetup, ~1-2 MB, only on the installed system)
+- [x] Dual-boot with Windows: yes (reuse existing ESP, never format it; warn about BitLocker, Fast Startup, Secure Boot; shrink Windows from Windows Disk Management first)
+- [x] Plain text menus (no dialog dependency)
