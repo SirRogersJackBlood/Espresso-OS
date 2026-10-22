@@ -3,6 +3,8 @@
 # Pick the current longterm kernel from https://kernel.org (e.g. KERNEL_VER=6.12.xx)
 KERNEL_VER="${KERNEL_VER:?set KERNEL_VER to a longterm version from kernel.org}"
 BUSYBOX_VER="${BUSYBOX_VER:-1.37.0}"
+BASH_VER="${BASH_VER:-5.3}"
+WITH_BASH="${WITH_BASH:-1}"            # 1 = bash login shell in Core (default), 0 = ash only
 
 EDITION="${EDITION:-core}"          # core | pentest | gui
 ISO_LABEL="${ISO_LABEL:-CORE}"

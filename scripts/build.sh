@@ -4,6 +4,7 @@ set -eu
 D="$(dirname "$0")"
 sh "$D/00-ucode.sh"
 sh "$D/01-busybox.sh"
+sh "$D/01b-bash.sh"
 sh "$D/02-rootfs.sh"
 sh "$D/03-kernel.sh"
 sh "$D/05-netpack.sh"

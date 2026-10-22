@@ -15,5 +15,10 @@ clear
 cat /etc/motd
 [ -f /etc/netpack.hint ] && cat /etc/netpack.hint
 
-# setsid + cttyhack gives the shell a real controlling TTY (job control, ^C)
-exec setsid cttyhack /bin/sh
+# Login shell: bash if present (Core default), else BusyBox ash. /bin/sh stays
+# ash for scripts. setsid + cttyhack gives a real controlling TTY (job control).
+if [ -x /bin/bash ]; then
+    exec setsid cttyhack /bin/bash --login
+else
+    exec setsid cttyhack /bin/sh
+fi

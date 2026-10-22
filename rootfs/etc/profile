@@ -1,0 +1,10 @@
+# Core login profile (bash --login reads this). ASCII polish lands here next.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export TERM="${TERM:-linux}"
+export PAGER=less HISTSIZE=1000
+
+# Placeholder prompt — replaced when you pick the ASCII style.
+PS1='\[\e[1;32m\]\u@core\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
+
+alias ll='ls -la'
+alias ..='cd ..'
