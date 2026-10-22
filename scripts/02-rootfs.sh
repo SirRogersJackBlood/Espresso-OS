@@ -12,6 +12,10 @@ mkdir -p "$R/dev" "$R/proc" "$R/sys" "$R/tmp" "$R/run" "$R/root" "$R/etc"
 log "Copying rootfs/ overlay"
 cp -a "$ROOT/rootfs/." "$R/"
 chmod 0755 "$R/init"
+
+# Café OS boot-splash frames (amber ASCII coffee). ~21 KB.
+install -d "$R/usr/share/cafeos"
+cp "$ROOT"/assets/ascii/*.txt "$R/usr/share/cafeos/" 2>/dev/null || true
 [ -d "$R/bin" ] && chmod 0755 "$R"/bin/* 2>/dev/null || true
 
 # RedSquash: the net pack ships as erasure-coded shares, reassembled at boot.

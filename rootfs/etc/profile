@@ -3,8 +3,8 @@ export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export TERM="${TERM:-linux}"
 export PAGER=less HISTSIZE=1000
 
-# Placeholder prompt — replaced when you pick the ASCII style.
-PS1='\[\e[1;32m\]\u@core\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
+# Café OS amber prompt: user@cafe in amber, path in brown, a coffee glyph.
+PS1='\[\e[38;5;208m\]\u@cafe\[\e[0m\] \[\e[38;5;130m\]\w\[\e[0m\] \[\e[38;5;208m\]\xc2\xbb\[\e[0m\] '
 
 alias ll='ls -la'
 alias ..='cd ..'
