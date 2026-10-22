@@ -1,24 +1,18 @@
 #!/bin/sh
-# Café OS boot splash: pour -> drip -> steaming cup, in amber, then clear.
-# Frames live in /usr/share/cafeos/. Safe no-op if they're missing.
+# Café OS boot splash: one amber coffee frame + wordmark, then clear.
+# Console has no 256-color; VGA color 3 (yellow) renders as brown/amber.
 ART=/usr/share/cafeos
-AMBER='\033[38;5;208m'; BROWN='\033[38;5;130m'; OFF='\033[0m'
-FRAMES="espresso-pour pour-over-drip coffee-steam"
+AMBER='\033[0;33m'; BRIGHT='\033[1;33m'; OFF='\033[0m'
+FRAME=coffee-steam
 
 # Honor a 'nosplash' kernel arg.
 grep -qw nosplash /proc/cmdline 2>/dev/null && exit 0
-[ -d "$ART" ] || exit 0
+[ -f "$ART/$FRAME.txt" ] || exit 0
 
-for f in $FRAMES; do
-    [ -f "$ART/$f.txt" ] || continue
-    printf '\033[2J\033[H%b' "$AMBER"
-    cat "$ART/$f.txt"
-    printf '%b' "$OFF"
-    sleep 1
-done
-
-# Wordmark under the finished cup.
-printf '%b\n' "${BROWN}        c a f \xc3\xa9   O S${OFF}"
-printf '%b\n' "${AMBER}        tiny shell  \xc2\xb7  bash${OFF}"
-sleep 1
+printf '\033[2J\033[H%b' "$AMBER"
+cat "$ART/$FRAME.txt"
+printf '%b\n' "$OFF"
+printf '%b\n' "${BRIGHT}            c a f é   O S${OFF}"
+printf '%b\n' "${AMBER}            tiny shell edition${OFF}"
+sleep 2
 printf '\033[2J\033[H'
