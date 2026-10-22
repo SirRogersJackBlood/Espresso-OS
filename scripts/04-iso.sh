@@ -48,4 +48,5 @@ xorriso -as mkisofs -o "$NAME" -V "$ISO_LABEL" \
     -e efiboot.img -no-emul-boot -isohybrid-gpt-basdat \
     "$ISO"
 
-log "Done: $NAME ($(du -h "$NAME" | cut -f1))"
+# stat, not du: du misreports on the Windows drvfs mount under WSL.
+log "Done: $NAME ($(( $(stat -c%s "$NAME") / 1048576 )) MiB)"
