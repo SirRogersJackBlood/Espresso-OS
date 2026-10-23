@@ -1,0 +1,22 @@
+#!/bin/sh
+# BusyBox udhcpc hook — applies the DHCP lease. udhcpc passes the lease as
+# environment variables ($ip, $subnet, $router, $dns, $interface).
+RESOLV=/etc/resolv.conf
+
+case "$1" in
+deconfig)
+    ifconfig "$interface" 0.0.0.0
+    ;;
+bound|renew)
+    ifconfig "$interface" "$ip" netmask "${subnet:-255.255.255.0}"
+    if [ -n "$router" ]; then
+        ip route del default 2>/dev/null || true
+        route add default gw "$router" dev "$interface" 2>/dev/null || true
+    fi
+    : > "$RESOLV"
+    [ -n "$domain" ] && echo "search $domain" >> "$RESOLV"
+    for d in $dns; do echo "nameserver $d" >> "$RESOLV"; done
+    echo "net: $interface = $ip  gw ${router:-none}"
+    ;;
+esac
+exit 0

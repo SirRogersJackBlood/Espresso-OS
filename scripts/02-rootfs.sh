@@ -17,6 +17,7 @@ chmod 0755 "$R/init"
 install -d "$R/usr/share/cafeos"
 cp "$ROOT"/assets/ascii/*.txt "$R/usr/share/cafeos/" 2>/dev/null || true
 [ -d "$R/bin" ] && chmod 0755 "$R"/bin/* 2>/dev/null || true
+[ -f "$R/usr/share/udhcpc/default.script" ] && chmod 0755 "$R/usr/share/udhcpc/default.script"
 
 # RedSquash: the net pack ships as erasure-coded shares, reassembled at boot.
 # redtail must live in the initramfs (embedded into the kernel at step 03).
