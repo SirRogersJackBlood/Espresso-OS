@@ -38,6 +38,11 @@ mkfs.fat -C -n EFIBOOT "$ISO/efiboot.img" "$KB" >/dev/null
 mmd   -i "$ISO/efiboot.img" ::/EFI ::/EFI/BOOT
 mcopy -i "$ISO/efiboot.img" "$OUT/vmlinuz" ::/EFI/BOOT/BOOTX64.EFI
 
+# Also place BOOTX64.EFI in the ISO9660 tree so a USB stick written by the
+# "copy the ISO filesystem" method (and picky UEFI firmware) finds the ESP path.
+mkdir -p "$ISO/EFI/BOOT"
+cp "$OUT/vmlinuz" "$ISO/EFI/BOOT/BOOTX64.EFI"
+
 log "Writing hybrid ISO"
 NAME="$OUT/$EDITION.iso"
 xorriso -as mkisofs -o "$NAME" -V "$ISO_LABEL" \
