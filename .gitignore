@@ -1,5 +1,6 @@
-out/
-src/
+# Build download cache & output (root only — not site/src!)
+/out/
+/src/
 *.iso
 
 fw.want

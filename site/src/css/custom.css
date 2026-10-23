@@ -1,0 +1,62 @@
+/* Café OS — amber coffee theme */
+:root {
+  --ifm-color-primary: #b5651d;          /* coffee / amber */
+  --ifm-color-primary-dark: #a35a1a;
+  --ifm-color-primary-darker: #995418;
+  --ifm-color-primary-darkest: #7e4514;
+  --ifm-color-primary-light: #c77526;
+  --ifm-color-primary-lighter: #cf7f33;
+  --ifm-color-primary-lightest: #d99a5c;
+  --ifm-code-font-size: 95%;
+  --ifm-font-family-monospace: 'JetBrains Mono', 'Fira Code', ui-monospace,
+    SFMono-Regular, Menlo, Consolas, monospace;
+  --docusaurus-highlighted-code-line-bg: rgba(181, 101, 29, 0.15);
+}
+
+/* Dark mode: warm espresso background, amber accents */
+[data-theme='dark'] {
+  --ifm-color-primary: #e0a157;
+  --ifm-color-primary-dark: #d9904a;
+  --ifm-color-primary-darker: #d08540;
+  --ifm-color-primary-darkest: #b06d2f;
+  --ifm-color-primary-light: #e7b06e;
+  --ifm-color-primary-lighter: #ebb87c;
+  --ifm-color-primary-lightest: #f2cfa3;
+  --ifm-background-color: #1a1410;           /* main page */
+  --ifm-background-surface-color: #241b13;   /* cards, code blocks */
+  --ifm-navbar-background-color: #1f1710;    /* top bar */
+  --ifm-footer-background-color: #140f0b;    /* footer */
+  --ifm-color-content: #e8dcc9;              /* body text, warm off-white */
+  --ifm-color-content-secondary: #c9b79c;
+  /* warm up Infima's neutral grays (borders, menu hovers) */
+  --ifm-color-emphasis-100: #251c14;
+  --ifm-color-emphasis-200: #2e231a;
+  --ifm-color-emphasis-300: #3a2d21;
+  --ifm-toc-border-color: #3a2d21;
+  --ifm-hr-border-color: #3a2d21;
+  --docusaurus-highlighted-code-line-bg: rgba(224, 161, 87, 0.18);
+}
+
+/* Sidebar + menu surfaces */
+[data-theme='dark'] .menu,
+[data-theme='dark'] .navbar-sidebar {
+  background-color: var(--ifm-background-color);
+}
+[data-theme='dark'] .menu__link:hover,
+[data-theme='dark'] .menu__link--active {
+  background-color: #2e231a;
+}
+
+.navbar {
+  border-bottom: 2px solid var(--ifm-color-primary);
+}
+
+/* A little coffee cup before the navbar title */
+.navbar__title::before {
+  content: '☕ ';
+}
+
+.hero--primary {
+  --ifm-hero-background-color: #1a1410;
+  --ifm-hero-text-color: #f2cfa3;
+}

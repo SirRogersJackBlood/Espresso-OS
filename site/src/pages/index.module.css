@@ -1,0 +1,67 @@
+.hero {
+  background: radial-gradient(ellipse at top, #2a1f16 0%, #1a1410 70%);
+  padding: 3rem 0 3.5rem;
+  text-align: center;
+  overflow: hidden;
+}
+
+.ascii {
+  color: #e0a157;
+  background: transparent;
+  border: none;
+  font-size: 0.95rem;
+  line-height: 1.15;
+  margin: 0 auto;
+  text-shadow: 0 0 6px rgba(224, 161, 87, 0.45);
+  white-space: pre;
+  display: inline-block;
+  text-align: left;
+}
+
+.cup {
+  font-size: 1.1rem;
+}
+
+.beans {
+  color: #b5651d;
+  opacity: 0.8;
+  margin-top: 1.5rem;
+  font-size: 0.85rem;
+}
+
+.title {
+  color: #f2cfa3;
+  font-size: 3rem;
+  letter-spacing: 0.3rem;
+  margin: 1rem 0 0.25rem;
+}
+
+.tagline {
+  color: #cf9b6a;
+  font-size: 1.15rem;
+  margin-bottom: 1.75rem;
+}
+
+.buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.card {
+  background: var(--ifm-background-surface-color);
+  border: 1px solid rgba(224, 161, 87, 0.25);
+  border-radius: 8px;
+  padding: 1.25rem;
+  height: 100%;
+}
+
+.card h3 {
+  color: var(--ifm-color-primary);
+}
+
+@media (max-width: 600px) {
+  .ascii { font-size: 0.7rem; }
+  .title { font-size: 2rem; }
+}
