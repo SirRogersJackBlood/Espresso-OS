@@ -34,7 +34,13 @@ on)
     for m in "$MNT"/lib/modules/*; do
         [ -d "$m" ] && ln -sfn "$m" "/lib/modules/${m##*/}"
     done
-    echo "netpack: on ($(find "$MNT"/lib/modules -name '*.ko' 2>/dev/null | wc -l) modules). Try: modprobe <driver>; iw dev"
+    # Expose the pack's userspace tools (iw, wpa_supplicant, ...) on PATH.
+    if [ -d "$MNT/usr/bin" ]; then
+        for b in "$MNT"/usr/bin/*; do
+            [ -x "$b" ] && ln -sfn "$b" "/bin/${b##*/}"
+        done
+    fi
+    echo "netpack: on ($(find "$MNT"/lib/modules -name '*.ko' 2>/dev/null | wc -l) modules). Try: iw dev ; net-up"
     ;;
 off)
     umount "$MNT" 2>/dev/null || true

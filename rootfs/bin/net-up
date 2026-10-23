@@ -1,0 +1,43 @@
+#!/bin/sh
+# Bring a network interface up and get an IP.
+#   net-up                 auto: first wired iface, DHCP
+#   net-up eth0            wired, DHCP
+#   net-up wlan0 SSID PASS Wi-Fi (needs wpa_supplicant from the net pack)
+set -eu
+
+iface="${1:-}"
+ssid="${2:-}"
+pass="${3:-}"
+
+# Auto-pick the first non-loopback interface if none given.
+if [ -z "$iface" ]; then
+    iface=$(ip -o link 2>/dev/null | awk -F': ' '$2!="lo"{print $2; exit}')
+    [ -n "$iface" ] || { echo "net-up: no interface found (try 'netpack on' first)" >&2; exit 1; }
+fi
+
+echo "net-up: bringing up $iface"
+ip link set "$iface" up
+
+# Wi-Fi: associate first (requires wpa_supplicant).
+case "$iface" in
+wlan*|wl*)
+    if [ -n "$ssid" ]; then
+        command -v wpa_supplicant >/dev/null || {
+            echo "net-up: wpa_supplicant not found (enable the net pack)" >&2; exit 1; }
+        conf="/tmp/wpa-$iface.conf"
+        if command -v wpa_passphrase >/dev/null; then
+            wpa_passphrase "$ssid" "$pass" > "$conf"
+        else
+            printf 'network={\n\tssid="%s"\n\tpsk="%s"\n}\n' "$ssid" "$pass" > "$conf"
+        fi
+        wpa_supplicant -B -i "$iface" -c "$conf"
+        sleep 2
+    else
+        echo "net-up: Wi-Fi needs: net-up $iface SSID PASSWORD" >&2
+    fi
+    ;;
+esac
+
+echo "net-up: requesting DHCP lease on $iface"
+udhcpc -i "$iface" -n -q 2>/dev/null || udhcpc -i "$iface"
+ip -o -4 addr show "$iface" 2>/dev/null || true
