@@ -1,25 +1,25 @@
 # Café OS ASCII suite — backlog (Phase 7+ GUI / apps)
 
 Vision for a themed TUI/GUI suite in the amber-coffee Café OS style (and a
-darker illumi-X variant for pentest). Source art: ascii-magic.com.
+darker Espresso OS variant for pentest). Source art: ascii-magic.com.
 
 Legend
 - **ART** = art-only; fetch the ASCII, drop into `assets/ascii/`, render in a
   pane. No new binary.
 - **BIN** = needs code: a new C/C++ app, or a "mod" = a TUI wrapper/theme over
   an existing tool's output.
-- Edition: **Core** (console), **GUI** (Hyprland), **Pentest** (illumi-X).
+- Edition: **Core** (console), **GUI** (Hyprland), **Pentest** (Espresso OS).
 
 ## Wallpapers  (ART — reuse coffee-splash pipeline)
 | # | Slug | Use |
 |---|---|---|
-| 1 | cyberpunk-alley | GUI/illumi-X wallpaper |
+| 1 | cyberpunk-alley | GUI/Espresso OS wallpaper |
 | 2 | harbour-neon-skyline | GUI wallpaper |
 | 3 | lunar-base | GUI wallpaper |
 | 4 | neon-city-rain | GUI wallpaper |
 | 5 | retro-synth-sunset | Café OS wallpaper (warm palette) |
 | 6 | tokyo-crossing | GUI wallpaper |
-| 7 | world-map-pings | illumi-X / dashboard backdrop |
+| 7 | world-map-pings | Espresso OS / dashboard backdrop |
 
 All ART: a wallpaper loader that picks `assets/ascii/*.txt`, tinted per theme.
 

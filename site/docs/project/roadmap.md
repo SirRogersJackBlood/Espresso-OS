@@ -12,6 +12,6 @@ sidebar_position: 1
 | 3 | Shells: bash + ASCII coffee identity | ✅ |
 | 4 | Kernel customization | ⬜ |
 | 5 | Own packages (RedTail-X, KRR) | ◐ |
-| 6 | illumi-X pentest layer | ⬜ |
+| 6 | Espresso OS pentest layer | ⬜ |
 | 7 | GUI (Hyprland + ASCII suite) | ⬜ |
 | 8 | Guided installer + branding | ⬜ |

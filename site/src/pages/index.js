@@ -55,7 +55,7 @@ const CARDS = [
   {t: 'Tiny', d: 'A few megabytes. Boots from RAM on the oldest x86-64 machines, BIOS first.'},
   {t: 'One ISO', d: 'A single hybrid image boots both BIOS and UEFI — no separate builds.'},
   {t: 'RedSquash', d: 'Erasure-coded driver packs: lose any 2 of 6 shares, still rebuilds.'},
-  {t: 'Three editions', d: 'Core shell, illumi-X pentest kit, and a slim Hyprland GUI.'},
+  {t: 'Three editions', d: 'Core shell, Espresso OS pentest kit, and a slim Hyprland GUI.'},
 ];
 
 export default function Home() {

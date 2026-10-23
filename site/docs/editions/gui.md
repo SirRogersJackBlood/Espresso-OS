@@ -13,4 +13,4 @@ A three-level fallback keeps it usable on any machine:
 2. **Software-rendered Wayland** (sway/labwc) — same look, no GPU needed.
 3. **TTY** — the Core shell.
 
-The GUI is a separate layer; it never adds weight to Core or illumi-X.
+The GUI is a separate layer; it never adds weight to Core or Espresso OS.

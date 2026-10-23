@@ -20,7 +20,7 @@ It is built the Linux-From-Scratch way: a custom kernel, a static BusyBox userla
 | Edition | What it is |
 |---|---|
 | **Core** | Kernel + BusyBox + bash. A tiny shell-only system. |
-| **illumi-X** | Core plus a curated 15–20 tool pentest kit. |
+| **Espresso OS** | Core plus a curated 15–20 tool pentest kit. |
 | **GUI** | Core plus a slim Hyprland (Wayland) desktop. |
 
 ## What makes it different

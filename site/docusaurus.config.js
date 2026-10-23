@@ -97,7 +97,7 @@ const config = {
             title: 'Editions',
             items: [
               {label: 'Core', to: '/docs/editions/core'},
-              {label: 'illumi-X (Pentest)', to: '/docs/editions/illumi-x'},
+              {label: 'Espresso OS (Pentest)', to: '/docs/editions/espresso'},
               {label: 'GUI', to: '/docs/editions/gui'},
             ],
           },

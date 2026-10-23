@@ -1,4 +1,4 @@
-# Tiny Arch-based OS (working name: Café OS / illumi-X)
+# Tiny Arch-based OS (working name: Café OS / Espresso OS)
 
 A from-scratch, LFS-style build: custom kernel + custom BusyBox + initramfs,
 booted by GRUB on both legacy BIOS and UEFI. Built inside an Arch Linux VM.
