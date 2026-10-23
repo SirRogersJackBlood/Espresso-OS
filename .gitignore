@@ -5,3 +5,7 @@ src/
 fw.want
 fw.miss
 fw.index
+
+site/node_modules/
+site/build/
+site/.docusaurus/
