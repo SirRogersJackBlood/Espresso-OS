@@ -40,7 +40,14 @@ on)
             [ -x "$b" ] && ln -sfn "$b" "/bin/${b##*/}"
         done
     fi
-    echo "netpack: on ($(find "$MNT"/lib/modules -name '*.ko' 2>/dev/null | wc -l) modules). Try: iw dev ; net-up"
+    # Auto-load drivers for detected hardware (NIC, Wi-Fi) via modalias.
+    echo "netpack: probing hardware drivers..."
+    for m in /sys/bus/*/devices/*/modalias; do
+        [ -r "$m" ] && modprobe -q "$(cat "$m")" 2>/dev/null || true
+    done
+    echo "netpack: on ($(find "$MNT"/lib/modules -name '*.ko' 2>/dev/null | wc -l) modules available). Interfaces:"
+    ip -o link 2>/dev/null | awk -F': ' '{print "  "$2}'
+    echo "Try: iw dev ; net-up <iface>"
     ;;
 off)
     umount "$MNT" 2>/dev/null || true

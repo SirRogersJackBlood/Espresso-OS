@@ -65,7 +65,5 @@ if [ "$NKO" -eq 0 ]; then
     exit 1
 fi
 
-# RedSquash: compress to SquashFS-xz, then erasure-code into shares.
-[ -x "$ROOT/tools/redtail/redtail" ] || make -C "$ROOT/tools/redtail" >/dev/null
-sh "$ROOT/scripts/redsquash.sh" pack "$PACK" "$OUT/net.rsq"
-log "net.rsq ready: $(du -sh "$OUT/net.rsq" | cut -f1)"
+# NOTE: the pack is sealed into net.rsq by 07-pack.sh, AFTER 06-nettools adds
+# iw/wpa_supplicant. Do not pack here or the tools would be left out.
