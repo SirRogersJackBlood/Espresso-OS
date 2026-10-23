@@ -69,3 +69,15 @@
   --ifm-hero-background-color: #1a1410;
   --ifm-hero-text-color: #f2cfa3;
 }
+
+/* Code blocks: lighter brown than the page, with a subtle amber border. */
+[data-theme='dark'] div[class*='codeBlockContainer'],
+[data-theme='dark'] pre[class*='codeBlock'] {
+  background-color: #33271c !important;
+  border: 1px solid rgba(224, 161, 87, 0.22);
+}
+/* Inline code too */
+[data-theme='dark'] code {
+  background-color: #2e231a;
+  border: 1px solid rgba(224, 161, 87, 0.15);
+}

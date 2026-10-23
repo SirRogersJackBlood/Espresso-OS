@@ -3,7 +3,7 @@ import {themes as prismThemes} from 'prism-react-renderer';
 
 // Café OS "espresso" syntax theme — warm browns/amber instead of lime+purple.
 const coffeeTheme = {
-  plain: {color: '#e8dcc9', backgroundColor: '#1f1710'},
+  plain: {color: '#e8dcc9', backgroundColor: '#33271c'},
   styles: [
     {types: ['comment', 'prolog', 'cdata'], style: {color: '#8a7559', fontStyle: 'italic'}},
     {types: ['punctuation'], style: {color: '#c9b79c'}},
