@@ -51,6 +51,15 @@
   border-bottom: 2px solid var(--ifm-color-primary);
 }
 
+/* Footer uses Infima's dark palette regardless of theme — force espresso. */
+.footer--dark {
+  --ifm-footer-background-color: #140f0b;
+  --ifm-footer-color: #e8dcc9;
+  --ifm-footer-link-color: #cf9b6a;
+  --ifm-footer-title-color: #e7b06e;
+  border-top: 2px solid var(--ifm-color-primary);
+}
+
 /* A little coffee cup before the navbar title */
 .navbar__title::before {
   content: '☕ ';

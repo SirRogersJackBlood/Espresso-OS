@@ -1,6 +1,22 @@
 // @ts-check
 import {themes as prismThemes} from 'prism-react-renderer';
 
+// Café OS "espresso" syntax theme — warm browns/amber instead of lime+purple.
+const coffeeTheme = {
+  plain: {color: '#e8dcc9', backgroundColor: '#1f1710'},
+  styles: [
+    {types: ['comment', 'prolog', 'cdata'], style: {color: '#8a7559', fontStyle: 'italic'}},
+    {types: ['punctuation'], style: {color: '#c9b79c'}},
+    {types: ['keyword', 'operator', 'tag'], style: {color: '#e0a157'}},
+    {types: ['function', 'function-name'], style: {color: '#f2cfa3'}},
+    {types: ['string', 'char', 'attr-value', 'inserted'], style: {color: '#c2a878'}},
+    {types: ['number', 'boolean', 'constant', 'symbol'], style: {color: '#d9904a'}},
+    {types: ['class-name', 'builtin', 'attr-name'], style: {color: '#e7b06e'}},
+    {types: ['variable', 'property'], style: {color: '#e8dcc9'}},
+    {types: ['deleted'], style: {color: '#c76b5a'}},
+  ],
+};
+
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: 'Café OS',
@@ -96,8 +112,8 @@ const config = {
         copyright: `Café OS — brewed ${new Date().getFullYear()}. Built with Docusaurus.`,
       },
       prism: {
-        theme: prismThemes.github,
-        darkTheme: prismThemes.dracula,
+        theme: coffeeTheme,
+        darkTheme: coffeeTheme,
         additionalLanguages: ['bash'],
       },
     }),
