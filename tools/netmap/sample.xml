@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<nmaprun>
+<host><status state="up"/><address addr="10.0.2.2" addrtype="ipv4"/>
+<hostnames><hostname name="gateway.local"/></hostnames>
+<ports>
+<port protocol="tcp" portid="22"><state state="open"/><service name="ssh"/></port>
+<port protocol="tcp" portid="80"><state state="open"/><service name="http"/></port>
+<port protocol="tcp" portid="443"><state state="closed"/><service name="https"/></port>
+</ports></host>
+<host><status state="up"/><address addr="10.0.2.15" addrtype="ipv4"/>
+<ports>
+<port protocol="tcp" portid="53"><state state="open"/><service name="domain"/></port>
+<port protocol="udp" portid="123"><state state="open"/><service name="ntp"/></port>
+</ports></host>
+</nmaprun>
