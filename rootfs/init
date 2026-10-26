@@ -16,7 +16,7 @@ done 2>/dev/null
 
 [ -x /bin/splash ] && /bin/splash
 clear
-cat /etc/motd
+# brew (the fetch) is the login greeting — run from /etc/profile.
 [ -f /etc/netpack.hint ] && cat /etc/netpack.hint
 
 # Login shell: bash if present (Core default), else BusyBox ash. /bin/sh stays

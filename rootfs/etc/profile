@@ -5,10 +5,13 @@ export PAGER=less HISTSIZE=1000
 
 # Café OS amber prompt. Console has no 256-color; VGA color 3 (yellow) renders
 # as brown/amber. Literal » (PS1 does not expand \xNN).
-PS1='\[\e[0;33m\]\u@cafe\[\e[0m\] \[\e[1;33m\]\w\[\e[0m\] \[\e[0;33m\]»\[\e[0m\] '
+PS1='\[\e[0;33m\]\u@\h\[\e[0m\] \[\e[1;33m\]\w\[\e[0m\] \[\e[0;33m\]»\[\e[0m\] '
 
 alias ll='ls -la'
 alias ..='cd ..'
 
 # Start in root's home, not init's cwd (/).
 cd ~ 2>/dev/null || cd /
+
+# Greet with the fetch on an interactive login.
+case $- in *i*) [ -x /bin/brew ] && brew ;; esac
