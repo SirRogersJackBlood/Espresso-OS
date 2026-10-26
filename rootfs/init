@@ -5,6 +5,9 @@ mount -t sysfs    sys  /sys
 mount -t devtmpfs dev  /dev 2>/dev/null
 mount -t tmpfs    tmp  /tmp
 
+# Hostname (kernel default is "(none)").
+hostname "$(cat /etc/hostname 2>/dev/null || echo cafe)"
+
 # If a net.sqfs pack shipped on the boot medium, remember where to find it.
 # (Actual mount is on-demand via `netpack` so plain Core pays nothing.)
 for d in /sys/block/sr0 /sys/block/sda /sys/block/sdb; do
