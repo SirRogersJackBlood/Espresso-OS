@@ -18,8 +18,8 @@ booted by GRUB on both legacy BIOS and UEFI. Built inside an Arch Linux VM.
 ## Phases
 0. Build VM (VirtualBox) — `docs/00-build-vm.md`
 1. Skeleton: kernel + BusyBox + initramfs + hybrid ISO (ISOLINUX + EFISTUB) ✅
-2. Firmware: microcode (Intel/AMD), minimal linux-firmware, open GPU generics
-3. Shells: BusyBox ash, optional bash, ASCII TTY polish
+2. Firmware + networking: microcode, trimmed firmware, RedSquash pack, iw/wpa/DHCP ✅
+3. Shells: bash login + ASCII coffee identity ✅
 4. Kernel customization
 5. Own packages: RedTail-X (DarkRock), KRR
 6. Pentest layer

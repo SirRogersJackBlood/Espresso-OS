@@ -8,7 +8,7 @@ sidebar_position: 1
 | Phase | What | Status |
 |---|---|---|
 | 1 | Bootable BIOS+UEFI skeleton ISO | ✅ |
-| 2 | Firmware: microcode + network pack | ✅ |
+| 2 | Firmware + networking (pack, iw/wpa, DHCP) | ✅ |
 | 3 | Shells: bash + ASCII coffee identity | ✅ |
 | 4 | Kernel customization | ⬜ |
 | 5 | Own packages (RedTail-X, KRR) | ◐ |
