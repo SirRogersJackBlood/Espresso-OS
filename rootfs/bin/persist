@@ -36,6 +36,17 @@ list)
 init)
     dev="${2:?usage: persist init <device>  e.g. /dev/sdb1}"
     [ -b "$dev" ] || { echo "persist: $dev is not a block device" >&2; exit 1; }
+    # Refuse if it's mounted (e.g. already active CAFEDATA auto-mounted at boot).
+    if grep -q "^$dev " /proc/mounts 2>/dev/null; then
+        echo "persist: $dev is mounted and in use — persistence is already active." >&2
+        echo "         Run 'persist status'. To reformat, boot without it or 'persist off' first." >&2
+        exit 1
+    fi
+    if blkid "$dev" 2>/dev/null | grep -q "LABEL=\"$LABEL\""; then
+        echo "persist: $dev is already a $LABEL partition — no need to init." >&2
+        echo "         Run 'persist on' to activate (or just reboot; init auto-mounts it)." >&2
+        exit 1
+    fi
     printf "This ERASES %s and labels it %s. Type YES to proceed: " "$dev" "$LABEL"
     read -r a
     [ "$a" = YES ] || { echo "aborted"; exit 1; }
@@ -47,11 +58,16 @@ on)
     dev=$(find_dev)
     [ -n "$dev" ] || { echo "persist: no $LABEL partition (persist init <dev> first)" >&2; exit 1; }
     mkdir -p "$DATA"
-    mount -t ext2 "$dev" "$DATA"
+    # Mount the data partition — unless it's already mounted (e.g. a prior
+    # partial activation left it on $DATA; we just need the bind below).
+    if ! grep -q " $DATA " /proc/mounts 2>/dev/null; then
+        mount -t ext2 "$dev" "$DATA" || { echo "persist: could not mount $dev" >&2; exit 1; }
+    fi
     mkdir -p "$DATA/root"
     # Seed with current /root the first time (bashrc etc.).
     [ -f "$DATA/root/.seeded" ] || { cp -a /root/. "$DATA/root/" 2>/dev/null || true; : > "$DATA/root/.seeded"; }
-    mount --bind "$DATA/root" /root
+    # BusyBox mount understands '-o bind', not the '--bind' long flag.
+    mount -o bind "$DATA/root" /root
     cd /root 2>/dev/null || true
     echo "persist: ON ($dev -> /root). Files in /root now survive reboots."
     ;;
