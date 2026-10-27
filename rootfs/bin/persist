@@ -1,0 +1,65 @@
+#!/bin/sh
+# Café OS persistence: a partition labeled CAFEDATA (ext4) holds /root across
+# reboots. Auto-activated at boot by init; this tool sets it up and manages it.
+#
+#   persist status           is persistence active?
+#   persist list             show candidate block devices
+#   persist init <device>    format <device> as CAFEDATA (ERASES it)
+#   persist on               find CAFEDATA and bind it over /root
+#   persist off              detach
+set -eu
+LABEL=CAFEDATA
+DATA=/mnt/cafedata
+
+find_dev() {
+    # Echo the device whose filesystem label is CAFEDATA, if any.
+    blkid 2>/dev/null | sed -n "s/^\([^:]*\):.*LABEL=\"$LABEL\".*/\1/p" | head -1
+}
+
+case "${1:-status}" in
+status)
+    if grep -q " /root " /proc/mounts 2>/dev/null; then
+        echo "persist: ON  ($(find_dev) -> /root)"
+    else
+        d=$(find_dev)
+        [ -n "$d" ] && echo "persist: off (found $LABEL on $d — run 'persist on')" \
+                    || echo "persist: off (no $LABEL partition — 'persist init <dev>' to create)"
+    fi
+    ;;
+list)
+    echo "Block devices:"
+    blkid 2>/dev/null || true
+    [ -e /sys/block ] && for b in /sys/block/sd* /sys/block/nvme* /sys/block/vd*; do
+        [ -e "$b" ] && echo "  /dev/${b##*/}  ($(cat "$b/size" 2>/dev/null) sectors)"
+    done 2>/dev/null
+    ;;
+init)
+    dev="${2:?usage: persist init <device>  e.g. /dev/sdb1}"
+    [ -b "$dev" ] || { echo "persist: $dev is not a block device" >&2; exit 1; }
+    printf "This ERASES %s and labels it %s. Type YES to proceed: " "$dev" "$LABEL"
+    read -r a
+    [ "$a" = YES ] || { echo "aborted"; exit 1; }
+    mkfs.ext2 -F -L "$LABEL" "$dev"
+    echo "persist: $dev is ready. Run 'persist on' (or reboot — init auto-mounts it)."
+    ;;
+on)
+    grep -q " /root " /proc/mounts 2>/dev/null && { echo "persist: already on"; exit 0; }
+    dev=$(find_dev)
+    [ -n "$dev" ] || { echo "persist: no $LABEL partition (persist init <dev> first)" >&2; exit 1; }
+    mkdir -p "$DATA"
+    mount -t ext2 "$dev" "$DATA"
+    mkdir -p "$DATA/root"
+    # Seed with current /root the first time (bashrc etc.).
+    [ -f "$DATA/root/.seeded" ] || { cp -a /root/. "$DATA/root/" 2>/dev/null || true; : > "$DATA/root/.seeded"; }
+    mount --bind "$DATA/root" /root
+    cd /root 2>/dev/null || true
+    echo "persist: ON ($dev -> /root). Files in /root now survive reboots."
+    ;;
+off)
+    umount /root 2>/dev/null || true
+    umount "$DATA" 2>/dev/null || true
+    echo "persist: off"
+    ;;
+*)
+    echo "usage: persist status|list|init <dev>|on|off" >&2; exit 2 ;;
+esac

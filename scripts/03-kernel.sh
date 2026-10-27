@@ -18,7 +18,7 @@ cd "linux-$KERNEL_VER"
 
 log "Configuring: tinyconfig + config/kernel/$EDITION.config"
 make ARCH=x86_64 tinyconfig
-FRAGS="$ROOT/config/kernel/$EDITION.config"
+FRAGS="$ROOT/config/kernel/$EDITION.config $ROOT/config/kernel/storage.config"
 [ "$UCODE" = none ] || FRAGS="$FRAGS $ROOT/config/kernel/ucode.config"
 [ "$CORE_NET" = 1 ] && FRAGS="$FRAGS $ROOT/config/kernel/net.config $ROOT/config/kernel/net-$NET_SET.config"
 # shellcheck disable=SC2086
