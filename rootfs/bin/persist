@@ -38,13 +38,7 @@ init)
     [ -b "$dev" ] || { echo "persist: $dev is not a block device" >&2; exit 1; }
     # Refuse if it's mounted (e.g. already active CAFEDATA auto-mounted at boot).
     if grep -q "^$dev " /proc/mounts 2>/dev/null; then
-        echo "persist: $dev is mounted and in use — persistence is already active." >&2
-        echo "         Run 'persist status'. To reformat, boot without it or 'persist off' first." >&2
-        exit 1
-    fi
-    if blkid "$dev" 2>/dev/null | grep -q "LABEL=\"$LABEL\""; then
-        echo "persist: $dev is already a $LABEL partition — no need to init." >&2
-        echo "         Run 'persist on' to activate (or just reboot; init auto-mounts it)." >&2
+        echo "persist: $dev is mounted — run 'persist off' first, then re-init." >&2
         exit 1
     fi
     printf "This ERASES %s and labels it %s. Type YES to proceed: " "$dev" "$LABEL"
@@ -61,7 +55,9 @@ on)
     # Mount the data partition — unless it's already mounted (e.g. a prior
     # partial activation left it on $DATA; we just need the bind below).
     if ! grep -q " $DATA " /proc/mounts 2>/dev/null; then
-        mount -t ext2 "$dev" "$DATA" || { echo "persist: could not mount $dev" >&2; exit 1; }
+        # -o sync: journal-less ext2 survives unclean shutdown far better
+        # when metadata is written synchronously.
+        mount -t ext2 -o sync "$dev" "$DATA" || { echo "persist: could not mount $dev" >&2; exit 1; }
     fi
     mkdir -p "$DATA/root"
     # Seed with current /root the first time (bashrc etc.).

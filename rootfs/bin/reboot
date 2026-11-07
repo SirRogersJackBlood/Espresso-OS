@@ -1,0 +1,7 @@
+#!/bin/sh
+# Clean reboot. ext2 has no journal, so a dirty unmount corrupts /root.
+# Flush writes and detach the CAFEDATA partition before the reboot syscall.
+sync
+[ -x /bin/persist ] && /bin/persist off >/dev/null 2>&1 || true
+sync
+exec busybox reboot -f "$@"

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Clean poweroff. Same reasoning as /bin/reboot: detach CAFEDATA cleanly
+# so the journal-less ext2 /root isn't left dirty.
+sync
+[ -x /bin/persist ] && /bin/persist off >/dev/null 2>&1 || true
+sync
+exec busybox poweroff -f "$@"
