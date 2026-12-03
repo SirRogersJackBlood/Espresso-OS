@@ -61,6 +61,32 @@ static int proc_field(const char *path, const char *key, char *out, size_t cap)
 	return -1;
 }
 
+/* PRETTY_NAME from /etc/os-release (strips surrounding quotes). */
+static void osname(char *out, size_t cap)
+{
+	FILE *f = fopen("/etc/os-release", "r");
+	char line[256];
+
+	strncpy(out, "Café OS (Core)", cap - 1);
+	out[cap - 1] = 0;
+	if (!f)
+		return;
+	while (fgets(line, sizeof(line), f)) {
+		if (!strncmp(line, "PRETTY_NAME=", 12)) {
+			char *p = line + 12, *q;
+
+			line[strcspn(line, "\n")] = 0;
+			if (*p == '"') p++;
+			q = p + strlen(p);
+			if (q > p && q[-1] == '"') q[-1] = 0;
+			strncpy(out, p, cap - 1);
+			out[cap - 1] = 0;
+			break;
+		}
+	}
+	fclose(f);
+}
+
 static void human(long kb, char *out, size_t cap)
 {
 	if (kb >= 1024 * 1024)
@@ -72,7 +98,7 @@ static void human(long kb, char *out, size_t cap)
 int main(int argc, char **argv)
 {
 	struct utsname u;
-	char host[128] = "cafe", mt[64] = "", ma[64] = "", cpu[128] = "";
+	char host[128] = "cafe", mt[64] = "", ma[64] = "", cpu[128] = "", os[96];
 	char memline[96] = "?", uptime_s[48] = "?";
 	const char *shell = getenv("SHELL");
 	char *info[9];
@@ -115,7 +141,8 @@ int main(int argc, char **argv)
 	static char b[9][192];
 	snprintf(b[0], sizeof(b[0]), "%sroot%s@%s%s%s", C(BRIGHT), C(OFF), C(BRIGHT), host, C(OFF));
 	snprintf(b[1], sizeof(b[1]), "%s-----------------%s", C(AMBER), C(OFF));
-	snprintf(b[2], sizeof(b[2]), "%sOS%s      Café OS (Core)", C(AMBER), C(OFF));
+	osname(os, sizeof(os));
+	snprintf(b[2], sizeof(b[2]), "%sOS%s      %s", C(AMBER), C(OFF), os);
 	snprintf(b[3], sizeof(b[3]), "%sKernel%s  %s", C(AMBER), C(OFF), u.release);
 	snprintf(b[4], sizeof(b[4]), "%sArch%s    %s", C(AMBER), C(OFF), u.machine);
 	snprintf(b[5], sizeof(b[5]), "%sUptime%s  %s", C(AMBER), C(OFF), uptime_s);

@@ -11,6 +11,12 @@ mkdir -p "$R/dev" "$R/proc" "$R/sys" "$R/tmp" "$R/run" "$R/root" "$R/etc"
 
 log "Copying rootfs/ overlay"
 cp -a "$ROOT/rootfs/." "$R/"
+
+# Per-edition overlay on top of the shared base (branding, hostname, theme).
+if [ "$EDITION" != core ] && [ -d "$ROOT/rootfs-$EDITION" ]; then
+    log "Applying rootfs-$EDITION/ overlay"
+    cp -a "$ROOT/rootfs-$EDITION/." "$R/"
+fi
 chmod 0755 "$R/init"
 
 # Café OS boot-splash frames (amber ASCII coffee). ~21 KB.

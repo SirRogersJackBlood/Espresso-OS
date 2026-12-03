@@ -1,0 +1,6 @@
+NAME="Café OS"
+PRETTY_NAME="Café OS (Core)"
+ID=cafeos
+VERSION="Core"
+ANSI_COLOR="0;33"
+HOME_URL="https://github.com/Mik3XC"
