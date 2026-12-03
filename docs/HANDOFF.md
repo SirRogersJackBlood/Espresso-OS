@@ -71,12 +71,15 @@ Builds are long (kernel compile); run them backgrounded. `src/` and `out/` are g
 - `BUSYBOX_VER=1.37.0`, `BASH_VER=5.3`, `WITH_BASH=1`, `UCODE=none`.
 
 ### Build step order (`scripts/build.sh`)
-`00-ucode → 01-busybox → 01b-bash → 01c-cafetree → 01d-brew → 02-rootfs → 02b-pentest →
+`00-ucode → 01-busybox → 01b-bash → 01c-cafetree → 01d-brew → 02-rootfs → 02b-pentest → 02c-nmap →
 03-kernel → 05-netpack → 06-nettools → 07-pack → 04-iso`
 
 - `02-rootfs.sh` copies `rootfs/` then overlays `rootfs-<edition>/` if present.
 - `02b-pentest.sh` (no-op unless `EDITION=pentest`) compiles `PENTEST_TOOLS` static into the
   initramfs **before** the kernel embeds it. Grow the toolset by adding names to that list.
+- `02c-nmap.sh` builds static Nmap for Espresso and installs its runtime data. The build
+  uses the pinned upstream release and bundled libraries, with Lua/NSE, OpenSSL and
+  libssh2 disabled. Espresso enables `CONFIG_EPOLL` for Nmap's default event engine.
 - `03-kernel.sh`: base kernel = `config/kernel/core.config` + `storage.config` (always), plus an
   optional `config/kernel/<edition>.config` overlay, plus net/ucode fragments when enabled.
   Embeds the initramfs via `INITRAMFS_SOURCE`. Has a dropped-symbol warning check (tinyconfig
@@ -92,9 +95,9 @@ Builds are long (kernel compile); run them backgrounded. `src/` and `out/` are g
   `tree`/`cafetree`, networking (`netpack on` → `net-up eth0` → DHCP lease 10.0.2.15, ping OK),
   **persistence** (CAFEDATA partition auto-bound over `/root`, survives clean reboot),
   clean `reboot`/`poweroff` wrappers.
-- **Espresso**: `out/pentest.iso` (40 MiB) boots; hostname `espresso`, red roast prompt,
-  clean amber espresso-cup splash, `brew` says "Espresso OS (Pentest)" with `e s p r e s s o`
-  cup label, networking on, **`netmap`** tool works on the bundled sample.
+- **Espresso’s last VM-verified image (40 MiB)** boots with hostname `espresso`, a red roast
+  prompt and the amber espresso-cup splash. `brew` says "Espresso OS (Pentest)" with the
+  `e s p r e s s o` cup label. Networking works and `netmap` renders the bundled sample.
 
 ### Core ships
 bash, `tree`(cafetree), `brew`(fetch), `netpack`, `net-up`, `redtail`, `persist`,
@@ -145,6 +148,7 @@ scripts/config.sh       shared build vars (edition-aware defaults)
 scripts/build.sh        orchestrator (step order above)
 scripts/02-rootfs.sh    assembles initramfs; applies rootfs-<edition>/ overlay
 scripts/02b-pentest.sh  compiles PENTEST_TOOLS static into initramfs (pentest only)
+scripts/02c-nmap.sh     builds the static Nmap CLI and installs its data (pentest only)
 scripts/03-kernel.sh    kernel config + build + initramfs embed
 scripts/04-iso.sh       hybrid ISO (ISOLINUX + EFISTUB)
 scripts/05-netpack.sh   net drivers+firmware -> net.sqfs
@@ -176,8 +180,10 @@ The **profile theme hook**: `rootfs/etc/profile` sources `/etc/profile.theme` if
 
 1. **Core splash cleanup** — give Core's splash the same clean line-art treatment Espresso got
    (Core still uses the dense `coffee-steam.txt` blob). User hasn't decided yet.
-2. **Espresso: static `nmap`** — so `netmap` has live input (`nmap -oX - <target> | netmap`).
-   Heaviest piece (libpcap etc., static C++). Currently only the bundled sample works.
+2. **Espresso: static Nmap 7.993** is packaged in the 50 MiB ISO. Both boot paths contain
+   the same kernel. The Nmap binary and service database were checked from its embedded
+   initramfs in WSL. The remaining VirtualBox check is the loopback XML pipeline in
+   [the netmap README](../tools/netmap/README.md).
 3. **Pentest tool #2** of the 15–20 (see `docs/ascii-tools.md` for the planned suite:
    wireshark-mod/tcp-handshake, etc.).
 4. **Limine bootloader** for Espresso (the deferred decision).
@@ -197,5 +203,5 @@ major phase completions.
 ```
 ```
 ```
-Last commit: "Espresso: legible splash + edition-aware brew cup + bundled netmap sample"
+Last VM-verified commit was "Espresso: legible splash + edition-aware brew cup + bundled netmap sample"
 ```

@@ -9,6 +9,7 @@
  *
  * Espresso roast palette: red frame (hot/pentest), amber hosts, dim ports.
  */
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,6 +33,16 @@ static const char *find(const char *p, const char *end, const char *needle)
 	for (; p + n <= end; p++)
 		if (!memcmp(p, needle, n))
 			return p + n;
+	return NULL;
+}
+
+/* Nmap also emits <hosthint> records and a <hosts> count in <runstats>. */
+static const char *next_host(const char *p, const char *end)
+{
+	while ((p = find(p, end, "<host")) != NULL) {
+		if (p < end && (*p == '>' || isspace((unsigned char)*p)))
+			return p;
+	}
 	return NULL;
 }
 
@@ -82,7 +93,7 @@ int main(int argc, char **argv)
 	end = buf + len;
 
 	/* First pass: count hosts/ports for the header. */
-	for (p = buf; (p = find(p, end, "<host")); nhosts++) {
+	for (p = buf; (p = next_host(p, end)); nhosts++) {
 		const char *he = find(p, end, "</host>");
 		const char *pp = p;
 
@@ -110,7 +121,7 @@ int main(int argc, char **argv)
 	/* Second pass: render each host. */
 	host = buf;
 	i = 0;
-	while ((host = find(host, end, "<host"))) {
+	while ((host = next_host(host, end))) {
 		char addr[64] = "?", name[128] = "", state[16] = "";
 		const char *a, *s, *pr;
 
@@ -123,7 +134,7 @@ int main(int argc, char **argv)
 		a = find(host, hend, "<hostname name=");
 		if (a) attr(a, hend, name, sizeof(name));
 
-		int last = (find(hend, end, "<host") == NULL);
+		int last = (next_host(hend, end) == NULL);
 		const char *cont = last ? "      " : "│     ";
 
 		printf("%s       %s%s● %s%s%s", C(RED),
