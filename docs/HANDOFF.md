@@ -95,16 +95,19 @@ Builds are long (kernel compile); run them backgrounded. `src/` and `out/` are g
   `tree`/`cafetree`, networking (`netpack on` → `net-up eth0` → DHCP lease 10.0.2.15, ping OK),
   **persistence** (CAFEDATA partition auto-bound over `/root`, survives clean reboot),
   clean `reboot`/`poweroff` wrappers.
-- **Espresso’s last VM-verified image (40 MiB)** boots with hostname `espresso`, a red roast
+- **Espresso’s 50 MiB image** boots in VirtualBox with hostname `espresso`, a red roast
   prompt and the amber espresso-cup splash. `brew` says "Espresso OS (Pentest)" with the
   `e s p r e s s o` cup label. Networking works and `netmap` renders the bundled sample.
+  In the live check, `netpack on` listed `eth0` and reported 55 available modules.
+  Nmap scanned TCP port 80 on `127.0.0.1` and `netmap` rendered `1 host · 0 open ports`.
 
 ### Core ships
 bash, `tree`(cafetree), `brew`(fetch), `netpack`, `net-up`, `redtail`, `persist`,
 `reboot`/`poweroff` wrappers, `splash`. Storage drivers (SATA/NVMe/USB, ext2/4/vfat/iso9660).
 
 ### Espresso adds
-`netmap` (nmap-XML → themed host/port map), espresso identity overlay, bundled
+`netmap` (nmap-XML → themed host/port map), static Nmap 7.993 and its data files,
+espresso identity overlay, bundled
 `/usr/share/netmap/sample.xml`.
 
 ---
@@ -180,10 +183,9 @@ The **profile theme hook**: `rootfs/etc/profile` sources `/etc/profile.theme` if
 
 1. **Core splash cleanup** — give Core's splash the same clean line-art treatment Espresso got
    (Core still uses the dense `coffee-steam.txt` blob). User hasn't decided yet.
-2. **Espresso: static Nmap 7.993** is packaged in the 50 MiB ISO. Both boot paths contain
-   the same kernel. The Nmap binary and service database were checked from its embedded
-   initramfs in WSL. The remaining VirtualBox check is the loopback XML pipeline in
-   [the netmap README](../tools/netmap/README.md).
+2. **Static Nmap 7.993 is complete.** Both boot paths contain the same kernel. The packaged
+   binary and service database passed the WSL checks, and the loopback XML pipeline passed
+   in VirtualBox. [Loopback check](../tools/netmap/README.md)
 3. **Pentest tool #2** of the 15–20 (see `docs/ascii-tools.md` for the planned suite:
    wireshark-mod/tcp-handshake, etc.).
 4. **Limine bootloader** for Espresso (the deferred decision).
@@ -203,5 +205,5 @@ major phase completions.
 ```
 ```
 ```
-Last VM-verified commit was "Espresso: legible splash + edition-aware brew cup + bundled netmap sample"
+Last VM-verified build was f7dbfbf ("Espresso: ship static Nmap for netmap").
 ```
