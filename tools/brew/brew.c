@@ -99,6 +99,7 @@ int main(int argc, char **argv)
 {
 	struct utsname u;
 	char host[128] = "cafe", mt[64] = "", ma[64] = "", cpu[128] = "", os[96];
+	const char *cuplabel;
 	char memline[96] = "?", uptime_s[48] = "?";
 	const char *shell = getenv("SHELL");
 	char *info[9];
@@ -143,6 +144,8 @@ int main(int argc, char **argv)
 	snprintf(b[1], sizeof(b[1]), "%s-----------------%s", C(AMBER), C(OFF));
 	osname(os, sizeof(os));
 	snprintf(b[2], sizeof(b[2]), "%sOS%s      %s", C(AMBER), C(OFF), os);
+	/* Edition label inside the cup (last CUP row). */
+	cuplabel = strstr(os, "Espresso") ? "   e s p r e s s o" : "     c a f e  O S";
 	snprintf(b[3], sizeof(b[3]), "%sKernel%s  %s", C(AMBER), C(OFF), u.release);
 	snprintf(b[4], sizeof(b[4]), "%sArch%s    %s", C(AMBER), C(OFF), u.machine);
 	snprintf(b[5], sizeof(b[5]), "%sUptime%s  %s", C(AMBER), C(OFF), uptime_s);
@@ -153,7 +156,8 @@ int main(int argc, char **argv)
 
 	putchar('\n');
 	for (i = 0; i < CUP_ROWS; i++)
-		printf("  %s%-18s%s %s\n", C(AMBER), CUP[i], C(OFF),
+		printf("  %s%-18s%s %s\n", C(AMBER),
+		       i == CUP_ROWS - 1 ? cuplabel : CUP[i], C(OFF),
 		       i < 9 ? info[i] : "");
 	putchar('\n');
 	return 0;
