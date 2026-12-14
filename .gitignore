@@ -13,3 +13,5 @@ site/.docusaurus/
 
 # Third-party anime wallpaper — local only, not redistributed
 scripts/gui/assets/hackerchick-wall.jpg
+# Bar mockups composite the third-party anime crop — keep local
+scripts/gui/assets/bar-mockup*.png

@@ -144,68 +144,88 @@ cat > "$R/root/.config/waybar/config.jsonc" <<'EOF'
 {
     "layer": "top",
     "position": "top",
-    "height": 30,
-    "spacing": 6,
+    "height": 26,
+    "spacing": 4,
     "modules-left": ["hyprland/workspaces"],
-    "modules-center": [],
-    "modules-right": ["clock"],
+    "modules-center": ["custom/brand"],
+    "modules-right": ["cpu", "memory", "network", "custom/vpn", "clock"],
     "hyprland/workspaces": {
         "format": "{id}",
         "on-click": "activate"
     },
+    "custom/brand": {
+        "format": "café OS",
+        "tooltip": false
+    },
+    "cpu":    { "format": "CPU {usage}%", "interval": 2 },
+    "memory": { "format": "RAM {percentage}%", "interval": 5 },
+    "network": {
+        "format-wifi": "{essid} {signalStrength}%",
+        "format-ethernet": "NET {ipaddr}",
+        "format-disconnected": "NET down",
+        "tooltip-format": "{ifname}  {ipaddr}",
+        "interval": 5
+    },
+    "custom/vpn": {
+        "exec": "cafe-vpn-status",
+        "interval": 5,
+        "tooltip": true
+    },
     "clock": {
-        "format": "{:%a %d %b   %H:%M}",
+        "format": "{:%a %d %b  %H:%M}",
+        "format-alt": "{:%a %d %b  %I:%M %p}",
         "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
     }
 }
 EOF
-# Amber bar — matches the Café OS matrix wallpaper (default).
-cat > "$R/root/.config/waybar/style-amber.css" <<'EOF'
-* { font-family: "DejaVu Sans Mono"; font-size: 13px; min-height: 0; }
-window#waybar {
-    background: #1a1008;                 /* dark coffee */
-    color: #e8c89a;
-    border-bottom: 2px solid #cc8844;    /* amber accent */
-}
-#workspaces button { color: #b98a52; padding: 0 10px; background: transparent; }
-#workspaces button.active {
-    color: #fff0dc; background: #3a2410; border-bottom: 2px solid #e0a050;
-}
-#workspaces button:hover { background: #2a1a0c; color: #ffffff; }
-#clock { color: #f0c88c; padding: 0 14px; font-weight: bold; }
+# Sleek/stealth bars: small font, translucent background (wallpaper glows
+# through), active workspace as a filled accent pill, centered café OS wordmark.
+# Two themes only, named to concept:
+#   Espresso Lyfe — amber grounds / crema on deep espresso (default)
+#   Hacker Chic   — electric blue + turquoise over the lounge scene
+cat > "$R/root/.config/waybar/style-espresso.css" <<'EOF'
+/* Espresso Lyfe — amber grounds, NYC-street coffee. */
+* { font-family: "DejaVu Sans Mono"; font-size: 11px; min-height: 0; }
+window#waybar { background: rgba(16,11,7,0.74); color: #cba06a; }
+#workspaces button { color: #7a6448; padding: 0 6px; margin: 2px 1px; background: transparent; border-radius: 6px; }
+#workspaces button.active { color: #140f07; background: #cc8844; font-weight: bold; }
+#workspaces button:hover { color: #ffffff; background: #2a1a0c; }
+#custom-brand { color: #e8b878; font-weight: bold; letter-spacing: 3px; }
+#cpu, #memory, #network, #custom-vpn { color: #cba06a; padding: 0 8px; }
+#custom-vpn { color: #d98a46; }
+#clock { color: #f0c88c; padding: 0 10px 0 8px; font-weight: bold; }
 EOF
-# Blue bar — matches the hacker-chick wallpaper.
-cat > "$R/root/.config/waybar/style-blue.css" <<'EOF'
-* { font-family: "DejaVu Sans Mono"; font-size: 13px; min-height: 0; }
-window#waybar {
-    background: #0a1830;                 /* deep blue */
-    color: #bcdcff;
-    border-bottom: 2px solid #1e90ff;    /* bright blue accent */
-}
-#workspaces button { color: #6aa8ff; padding: 0 10px; background: transparent; }
-#workspaces button.active {
-    color: #e6f2ff; background: #11294d; border-bottom: 2px solid #38bdf8;
-}
-#workspaces button:hover { background: #16325c; color: #ffffff; }
-#clock { color: #9fd0ff; padding: 0 14px; font-weight: bold; }
+cat > "$R/root/.config/waybar/style-hackerchic.css" <<'EOF'
+/* Hacker Chic — electric blue sunrise at the lounge. */
+* { font-family: "DejaVu Sans Mono"; font-size: 11px; min-height: 0; }
+window#waybar { background: rgba(7,11,16,0.74); color: #7fd4e8; }
+#workspaces button { color: #567f90; padding: 0 6px; margin: 2px 1px; background: transparent; border-radius: 6px; }
+#workspaces button.active { color: #04131a; background: #40e0d0; font-weight: bold; }
+#workspaces button:hover { color: #ffffff; background: #123540; }
+#custom-brand { color: #82f0ff; font-weight: bold; letter-spacing: 3px; }
+#cpu, #memory, #network, #custom-vpn { color: #7fd4e8; padding: 0 8px; }
+#custom-vpn { color: #38bdf8; }
+#clock { color: #9fe8ff; padding: 0 10px 0 8px; font-weight: bold; }
 EOF
-# Active style is a symlink; default = amber. `cafe-theme` repoints it.
-ln -sf style-amber.css "$R/root/.config/waybar/style.css"
+# Active style is a symlink; default = Espresso Lyfe. `cafe-theme` repoints it.
+ln -sf style-espresso.css "$R/root/.config/waybar/style.css"
 
 log "cafe-theme switcher (wallpaper + bar + border, matched)"
 cat > "$R/usr/bin/cafe-theme" <<'EOF'
 #!/bin/sh
-# cafe-theme [amber|blue] — switch the Café OS desktop theme. The top bar and
-# window border always match the wallpaper:
-#   amber -> Café OS matrix wallpaper + amber bar/border
-#   blue  -> hacker-chick wallpaper   + blue  bar/border
+# cafe-theme [espresso|hackerchic] — switch the Café OS desktop theme. The top
+# bar and window border always match the wallpaper:
+#   espresso   -> amber matrix wallpaper + amber grounds bar/border (default)
+#   hackerchic -> lounge wallpaper       + electric blue/turquoise bar/border
+# Aliases: amber=espresso, blue=hackerchic.
 set -eu
-theme="${1:-amber}"
+theme="${1:-espresso}"
+case "$theme" in amber) theme=espresso ;; blue) theme=hackerchic ;; esac
 cfg="$HOME/.config"
 case "$theme" in
-  amber) wall=/usr/share/backgrounds/cafeos-wall.png;      border="rgba(cc8844ee)" ;;
-  blue)  wall=/usr/share/backgrounds/hackerchick-wall.jpg; border="rgba(38bdf8ee)" ;;
-  *) echo "usage: cafe-theme [amber|blue]"; exit 1 ;;
+  espresso)   wall=/usr/share/backgrounds/cafeos-wall.png;      border="rgba(cc8844ee)" ;;
+  hackerchic) wall=/usr/share/backgrounds/hackerchick-wall.jpg; border="rgba(40e0d0ee)" ;;
+  *) echo "usage: cafe-theme [espresso|hackerchic]"; exit 1 ;;
 esac
 ln -sf "style-$theme.css" "$cfg/waybar/style.css"
 cat > "$cfg/hypr/hyprpaper.conf" <<EOT
@@ -225,5 +245,46 @@ pkill waybar >/dev/null 2>&1 || true
 echo "cafe-theme: $theme"
 EOF
 chmod +x "$R/usr/bin/cafe-theme"
+
+log "foot terminal: transparent coffee background"
+install -d "$R/root/.config/foot"
+cat > "$R/root/.config/foot/foot.ini" <<'EOF'
+# Café OS foot config — stealthy, see-through over the wallpaper.
+font=monospace:size=11
+pad=10x10
+[colors]
+alpha=0.78
+background=140f0a
+foreground=e8d6bc
+EOF
+
+log "cafe-vpn-status (waybar module foundation — Tor/I2P/Proton/OpenVPN later)"
+cat > "$R/usr/bin/cafe-vpn-status" <<'EOF'
+#!/bin/sh
+# Minimal tunnel/VPN indicator for the waybar custom/vpn module.
+# Foundation only: reports a live tunnel interface, or Tor, else "direct".
+# Future: distinguish OpenVPN/WireGuard/Proton, I2P, and terminal-local vs
+# system-wide tunnels (the "Local vs System Wide" flags).
+dev=$(ip -o link show 2>/dev/null | grep -oE '(tun|wg|proton)[0-9]+' | head -1)
+if [ -n "$dev" ]; then
+    echo "VPN $dev"
+elif pgrep -x tor >/dev/null 2>&1; then
+    echo "TOR"
+elif pgrep -x i2pd >/dev/null 2>&1; then
+    echo "I2P"
+else
+    echo "direct"
+fi
+EOF
+chmod +x "$R/usr/bin/cafe-vpn-status"
+
+log "interactive shell greeting: fastfetch"
+cat > "$R/root/.bashrc" <<'EOF'
+# Only for interactive shells (skip the tty1 Hyprland-launch login shell).
+case $- in *i*) ;; *) return ;; esac
+alias ll='ls -lah --color=auto'
+alias vi=vim
+command -v fastfetch >/dev/null 2>&1 && fastfetch
+EOF
 
 log "GUI rootfs configured. next: scripts/gui/12-squash.sh"
