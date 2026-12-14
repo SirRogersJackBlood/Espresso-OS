@@ -28,7 +28,9 @@ command -v pacstrap >/dev/null || { log "installing arch-install-scripts"; pacma
 #   hyprland    : the compositor (pulls wlroots/aquamarine/libinput/pixman/seatd…)
 #   foot        : tiny Wayland terminal, so there's something to open
 #   seatd polkit: seat management; we run as root w/ LIBSEAT_BACKEND=builtin at boot
-PKGS="base linux linux-firmware mesa hyprland foot seatd polkit nano"
+# ttf-dejavu: without ANY font, Wayland clients (foot) and Hyprland's own error
+# overlay render every glyph as a tofu box — unreadable. A base font is mandatory.
+PKGS="base linux linux-firmware mesa hyprland foot seatd polkit nano ttf-dejavu"
 
 log "pacstrap -> $GUI_ROOT"
 mkdir -p "$GUI_ROOT"

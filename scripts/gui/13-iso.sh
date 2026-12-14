@@ -81,7 +81,7 @@ PROMPT 0
 TIMEOUT 30
 LABEL gui
   KERNEL /boot/vmlinuz
-  APPEND initrd=/boot/initramfs.img quiet
+  APPEND initrd=/boot/initramfs.img loglevel=7
 EOF
 
 log "writing hybrid ISO (BIOS)"
