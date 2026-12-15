@@ -11,6 +11,21 @@ log() { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 R="$GUI_ROOT"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ASSETS="${ASSETS:-$SCRIPT_DIR/assets}"
+# Which theme's art is the boot-menu background (SPLASH=espresso|hackerchic).
+# Both themes are always offered as menu entries regardless.
+SPLASH="${SPLASH:-espresso}"
+case "$SPLASH" in
+  hackerchic)
+    SPLASH_SRC="$ASSETS/boot-splash-hackerchic.png"
+    C_SEL="#ff06090f #ff40e0d0"; C_UNSEL="#ffd6f2f7 #00000000"
+    C_HOT="#ff82f0ff #00000000"; C_HOTSEL="#ff06090f #ff82f0ff"
+    C_TMO="#c0d6f2f7 #00000000" ;;
+  *)
+    SPLASH="espresso"; SPLASH_SRC="$ASSETS/boot-splash.png"
+    C_SEL="#ff120d08 #ffcc8844"; C_UNSEL="#ffe8d6bc #00000000"
+    C_HOT="#fff0c88c #00000000"; C_HOTSEL="#ff120d08 #ffe8b878"
+    C_TMO="#c0e8d6bc #00000000" ;;
+esac
 [ -f "$OUT/gui/LiveOS/airootfs.sfs" ] || { echo "run 12-squash.sh first"; exit 1; }
 
 KVER=$(ls "$R/usr/lib/modules" | head -1)
@@ -80,34 +95,39 @@ cp "$OUT/gui/LiveOS/airootfs.sfs"     "$ISO/LiveOS/airootfs.sfs"
 cp "$SYSLINUX/isolinux.bin" "$SYSLINUX/ldlinux.c32" \
    "$SYSLINUX/vesamenu.c32" "$SYSLINUX/libcom32.c32" "$SYSLINUX/libutil.c32" \
    "$ISO/isolinux/"
-cp "$ASSETS/boot-splash.png" "$ISO/isolinux/splash.png"
-cat > "$ISO/isolinux/isolinux.cfg" <<'EOF'
+cp "$SPLASH_SRC" "$ISO/isolinux/splash.png"
+cat > "$ISO/isolinux/isolinux.cfg" <<EOF
 UI vesamenu.c32
-DEFAULT gui
+DEFAULT $SPLASH
 TIMEOUT 50
 MENU BACKGROUND splash.png
 MENU RESOLUTION 640 480
 
-# Amber-on-espresso styling (colors are AARRGGBB).
-MENU COLOR sel         7;37;40   #ff120d08 #ffcc8844 all
-MENU COLOR unsel       37;40     #ffe8d6bc #00000000 std
-MENU COLOR hotkey      1;37;40   #fff0c88c #00000000 std
-MENU COLOR hotsel      1;7;37;40 #ff120d08 #ffe8b878 all
+# Theme-matched menu styling (colors are AARRGGBB).
+MENU COLOR sel         7;37;40   $C_SEL all
+MENU COLOR unsel       37;40     $C_UNSEL std
+MENU COLOR hotkey      1;37;40   $C_HOT std
+MENU COLOR hotsel      1;7;37;40 $C_HOTSEL all
 MENU COLOR border      30;44     #00000000 #00000000 std
 MENU COLOR scrollbar   30;44     #00000000 #00000000 std
-MENU COLOR timeout     37;40     #c0e8d6bc #00000000 std
-MENU COLOR timeout_msg 37;40     #c0e8d6bc #00000000 std
+MENU COLOR timeout     37;40     $C_TMO std
+MENU COLOR timeout_msg 37;40     $C_TMO std
 
-# Push the single entry into the open lower third of the splash.
-MENU VSHIFT 25
-MENU ROWS 1
+# Two entries in the open lower third — pick your vibe at boot.
+MENU VSHIFT 23
+MENU ROWS 2
 MENU MARGIN 8
 MENU TIMEOUTROW 28
 
-LABEL gui
-  MENU LABEL Start ^cafe OS  (GUI live)
+LABEL espresso
+  MENU LABEL Start cafe OS  -  ^Espresso Lyfe
   KERNEL /boot/vmlinuz
-  APPEND initrd=/boot/initramfs.img loglevel=4
+  APPEND initrd=/boot/initramfs.img loglevel=4 cafe.theme=espresso
+
+LABEL hackerchic
+  MENU LABEL Start cafe OS  -  ^Hacker Chic
+  KERNEL /boot/vmlinuz
+  APPEND initrd=/boot/initramfs.img loglevel=4 cafe.theme=hackerchic
 EOF
 
 log "writing hybrid ISO (BIOS)"

@@ -117,10 +117,10 @@ hl.bind(mainMod .. " + Q",      hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + C",      hl.dsp.window.close())
 hl.bind(mainMod .. " + M",      hl.dsp.exec_cmd("hyprctl dispatch exit"))
 
--- Autostart: wallpaper (swaybg), top bar, and a terminal.
+-- Autostart: cafe-boot-theme (wallpaper + bar + border per kernel cmdline),
+-- then a terminal.
 hl.on("hyprland.start", function()
-    hl.exec_cmd("swaybg -m fill -i /usr/share/backgrounds/espresso-wall.png")
-    hl.exec_cmd("waybar")
+    hl.exec_cmd("cafe-boot-theme")
     hl.exec_cmd("foot")
 end)
 EOF
@@ -209,6 +209,35 @@ window#waybar { background: rgba(7,11,16,0.74); color: #7fd4e8; }
 EOF
 # Active style is a symlink; default = Espresso Lyfe. `cafe-theme` repoints it.
 ln -sf style-espresso.css "$R/root/.config/waybar/style.css"
+
+log "cafe-boot-theme (applies theme at session start from kernel cmdline)"
+cat > "$R/usr/bin/cafe-boot-theme" <<'EOF'
+#!/bin/sh
+# Run by Hyprland autostart. Picks the theme from the kernel cmdline
+# (cafe.theme=espresso|hackerchic, default espresso), points the config
+# symlinks, then launches the wallpaper + bar and sets the window border.
+theme=espresso
+for tok in $(cat /proc/cmdline 2>/dev/null); do
+    case "$tok" in cafe.theme=*) theme=${tok#cafe.theme=} ;; esac
+done
+case "$theme" in espresso|hackerchic) ;; *) theme=espresso ;; esac
+cfg="$HOME/.config"
+case "$theme" in
+  espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ee)" ;;
+  hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ee)" ;;
+esac
+ln -sf "style-$theme.css"    "$cfg/waybar/style.css"        2>/dev/null || true
+ln -sf "colors-$theme.ini"   "$cfg/foot/colors.ini"         2>/dev/null || true
+ln -sf "config-$theme.jsonc" "$cfg/fastfetch/config.jsonc"  2>/dev/null || true
+swaybg -m fill -i "$wall" >/dev/null 2>&1 &
+waybar >/dev/null 2>&1 &
+# The border needs Hyprland's IPC up; retry briefly.
+( for i in 1 2 3 4 5; do
+    hyprctl keyword general:col.active_border "$border" >/dev/null 2>&1 && break
+    sleep 0.5
+  done ) &
+EOF
+chmod +x "$R/usr/bin/cafe-boot-theme"
 
 log "cafe-theme switcher (wallpaper + bar + border, matched)"
 cat > "$R/usr/bin/cafe-theme" <<'EOF'
