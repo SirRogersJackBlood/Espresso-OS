@@ -45,6 +45,9 @@ if [ "$(tty)" = /dev/tty1 ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
     mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
     export XDG_CACHE_HOME=/root/.cache
     mkdir -p "$XDG_CACHE_HOME"
+    # Cursor theme for Wayland + Xwayland apps.
+    export XCURSOR_THEME=Adwaita
+    export XCURSOR_SIZE=24
     # Do NOT force LIBSEAT_BACKEND=builtin: agetty --autologin already creates a
     # logind session that owns seat0, so the builtin backend can't become DRM
     # master and CBackend::create() fails. Let libseat use the logind session.
@@ -226,16 +229,19 @@ case "$theme" in
   espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ee)" ;;
   hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ee)" ;;
 esac
-ln -sf "style-$theme.css"    "$cfg/waybar/style.css"        2>/dev/null || true
-ln -sf "colors-$theme.ini"   "$cfg/foot/colors.ini"         2>/dev/null || true
-ln -sf "config-$theme.jsonc" "$cfg/fastfetch/config.jsonc"  2>/dev/null || true
+ln -sf "style-$theme.css"    "$cfg/waybar/style.css"         2>/dev/null || true
+ln -sf "colors-$theme.ini"   "$cfg/foot/colors.ini"          2>/dev/null || true
+ln -sf "config-$theme.jsonc" "$cfg/fastfetch/config.jsonc"   2>/dev/null || true
+ln -sf "gtk-$theme.css"      "$cfg/gtk-3.0/gtk.css"          2>/dev/null || true
+ln -sf "gtk-$theme.css"      "$cfg/gtk-4.0/gtk.css"          2>/dev/null || true
 swaybg -m fill -i "$wall" >/dev/null 2>&1 &
 waybar >/dev/null 2>&1 &
-# The border needs Hyprland's IPC up; retry briefly.
+# The border + cursor need Hyprland's IPC up; retry briefly.
 ( for i in 1 2 3 4 5; do
     hyprctl keyword general:col.active_border "$border" >/dev/null 2>&1 && break
     sleep 0.5
-  done ) &
+  done
+  hyprctl setcursor Adwaita 24 >/dev/null 2>&1 || true ) &
 EOF
 chmod +x "$R/usr/bin/cafe-boot-theme"
 
@@ -257,9 +263,12 @@ case "$theme" in
   *) echo "usage: cafe-theme [espresso|hackerchic]"; exit 1 ;;
 esac
 ln -sf "style-$theme.css" "$cfg/waybar/style.css"
-# Terminal palette + fetch logo follow the theme (new foot windows pick it up).
-ln -sf "colors-$theme.ini"    "$cfg/foot/colors.ini"      2>/dev/null || true
+# Terminal palette + fetch logo + GTK accent follow the theme (new windows
+# pick it up).
+ln -sf "colors-$theme.ini"    "$cfg/foot/colors.ini"        2>/dev/null || true
 ln -sf "config-$theme.jsonc"  "$cfg/fastfetch/config.jsonc" 2>/dev/null || true
+ln -sf "gtk-$theme.css"       "$cfg/gtk-3.0/gtk.css"        2>/dev/null || true
+ln -sf "gtk-$theme.css"       "$cfg/gtk-4.0/gtk.css"        2>/dev/null || true
 # Swap the wallpaper: kill swaybg and relaunch it on the new image. swaybg has
 # no IPC — this restart is the reliable way and works under software GL.
 pkill swaybg >/dev/null 2>&1 || true
@@ -283,69 +292,145 @@ install -d "$R/root/.config/foot"
 cat > "$R/root/.config/foot/foot.ini" <<'EOF'
 # Café OS foot — the palette lives in colors.ini (swapped by cafe-theme).
 # foot requires an absolute include path.
-font=monospace:size=11
-pad=12x12
+font=monospace:size=12
+line-height=17
+pad=14x14 center
+box-drawings-uses-font-glyphs=no
 include=/root/.config/foot/colors.ini
+
+[cursor]
+style=beam
+blink=yes
 EOF
 
-# --- Espresso Amber: warm crema on deep roast, more solid (alpha 0.88) ---
+# --- Espresso Amber: muted, roasted coffee tones on deep espresso (alpha 0.9).
+# Desaturated on purpose — warm and sophisticated, not a bright "cartoon" ANSI.
 cat > "$R/root/.config/foot/colors-espresso.ini" <<'EOF'
 [colors]
-alpha=0.88
-background=120d08
-foreground=ecdcc2
-regular0=2a1d12
-regular1=c85a3c
-regular2=a08a2e
-regular3=cc8844
-regular4=8f6a44
-regular5=b5714a
-regular6=caa070
-regular7=e8d6bc
-bright0=4a3522
-bright1=e0754f
-bright2=c7ab46
-bright3=e8b878
-bright4=b98a5a
-bright5=d79866
-bright6=e8c89a
-bright7=fff3e2
-selection-foreground=120d08
-selection-background=cc8844
+alpha=0.90
+background=15100b
+foreground=dcc9ad
+regular0=2a2017
+regular1=b35a44
+regular2=8f8a56
+regular3=c98f4e
+regular4=9a7a5c
+regular5=b07a56
+regular6=b79a78
+regular7=cdb89c
+bright0=4a3a2a
+bright1=cf7259
+bright2=b3a86a
+bright3=e0a868
+bright4=bb9a78
+bright5=cf9a72
+bright6=d8c0a0
+bright7=f2e6d2
+selection-foreground=15100b
+selection-background=c98f4e
 [cursor]
-color=120d08 e8b878
+color=15100b e0a868
 EOF
 
-# --- Electric Blue Chic: icy fg, turquoise + electric-blue accents (0.88) ---
+# --- Electric Blue Chic: muted cool slate with turquoise + electric-blue
+# accents (alpha 0.9). Toned down from neon so it reads refined, not cartoony.
 cat > "$R/root/.config/foot/colors-hackerchic.ini" <<'EOF'
 [colors]
-alpha=0.88
-background=06090f
-foreground=d6f2f7
-regular0=0e1620
-regular1=d35f5f
-regular2=49c7b0
-regular3=d9c06a
-regular4=6a85ff
-regular5=9f85d8
-regular6=40e0d0
-regular7=cfeef6
-bright0=24323f
-bright1=ef7f7f
-bright2=66e0cc
-bright3=f0dc90
-bright4=8aa0ff
-bright5=b7a0f0
-bright6=82f0ff
-bright7=ffffff
-selection-foreground=06090f
-selection-background=40e0d0
+alpha=0.90
+background=080c12
+foreground=cfe6ee
+regular0=14202b
+regular1=c56b6b
+regular2=57b39f
+regular3=c7b36a
+regular4=6f8fd0
+regular5=9385c0
+regular6=49c3bb
+regular7=bcd6de
+bright0=2a3a47
+bright1=e08a8a
+bright2=74d0bc
+bright3=e0cc86
+bright4=8aa8ec
+bright5=b0a2e0
+bright6=6fe0d4
+bright7=eafaff
+selection-foreground=080c12
+selection-background=49c3bb
 [cursor]
-color=06090f 82f0ff
+color=080c12 6fe0d4
 EOF
 
 # Active palette (default Espresso); cafe-theme repoints this symlink.
 ln -sf colors-espresso.ini "$R/root/.config/foot/colors.ini"
+
+log "GTK (Adwaita-dark) + Adwaita cursor so geany & dialogs match the roast"
+for v in 3.0 4.0; do
+  install -d "$R/root/.config/gtk-$v"
+  cat > "$R/root/.config/gtk-$v/settings.ini" <<'EOF'
+[Settings]
+gtk-theme-name=Adwaita-dark
+gtk-icon-theme-name=Adwaita
+gtk-cursor-theme-name=Adwaita
+gtk-cursor-theme-size=24
+gtk-application-prefer-dark-theme=true
+gtk-font-name=Sans 10
+EOF
+done
+# Per-theme accent overlay (gtk.css is a symlink cafe-theme repoints). We tint
+# Adwaita-dark's accent to amber (espresso) or turquoise (hackerchic).
+for v in 3.0 4.0; do
+  cat > "$R/root/.config/gtk-$v/gtk-espresso.css" <<'EOF'
+@define-color accent_color      #e0a868;
+@define-color accent_bg_color   #c98f4e;
+@define-color accent_fg_color   #15100b;
+@define-color theme_selected_bg_color #c98f4e;
+EOF
+  cat > "$R/root/.config/gtk-$v/gtk-hackerchic.css" <<'EOF'
+@define-color accent_color      #6fe0d4;
+@define-color accent_bg_color   #40e0d0;
+@define-color accent_fg_color   #080c12;
+@define-color theme_selected_bg_color #40e0d0;
+EOF
+  ln -sf gtk-espresso.css "$R/root/.config/gtk-$v/gtk.css"
+done
+# Default cursor for the whole session (Xwayland apps read these env vars too).
+install -d "$R/usr/share/icons/default"
+cat > "$R/usr/share/icons/default/index.theme" <<'EOF'
+[Icon Theme]
+Inherits=Adwaita
+EOF
+
+log "geany: dark espresso editor color scheme + enable it"
+install -d "$R/root/.config/geany/colorschemes"
+cat > "$R/root/.config/geany/colorschemes/cafe-espresso.conf" <<'EOF'
+[theme_info]
+name=Café Espresso
+description=Dark roasted-amber scheme for Café OS
+[named_styles]
+default=#dcc9ad;#15100b;false;false
+selection=#15100b;#c98f4e;false;true
+current_line=;#1d160e;true;false
+line_numbers=#8a7a5c;#120d08;false;false
+margin_line_number=#8a7a5c;#120d08;false;false
+comment=#7f7258;;false;true
+comment_doc=#7f7258;;false;true
+number=#cf9a72;;false;false
+string=#8f8a56;;false;false
+string_eol=#8f8a56;;false;false
+character=#8f8a56;;false;false
+keyword=#e0a868;;true;false
+type=#c7a86a;;false;false
+preprocessor=#b07a56;;false;false
+operator=#cdb89c;;false;false
+identifier=#dcc9ad;;false;false
+function=#e0b878;;false;false
+[named_styles_overrides]
+EOF
+cat > "$R/root/.config/geany/geany.conf" <<'EOF'
+[geany]
+color_scheme=cafe-espresso.conf
+EOF
 
 log "cafe-vpn-status (waybar module foundation — Tor/I2P/Proton/OpenVPN later)"
 cat > "$R/usr/bin/cafe-vpn-status" <<'EOF'

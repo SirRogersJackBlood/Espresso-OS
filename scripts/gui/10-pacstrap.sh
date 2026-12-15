@@ -41,7 +41,10 @@ TERMS="foot alacritty kitty xterm terminator xorg-xwayland tmux screen fastfetch
 EDITORS="geany neovim vim nano"
 # Toolchain for the C/C++/ASM book: gcc(+g++) nasm gdb make binutils.
 DEVTOOLS="gcc nasm gdb make binutils"
-PKGS="$BASE $TERMS $EDITORS $DEVTOOLS"
+# GUI theming: Adwaita-dark GTK theme (gnome-themes-extra) so geany + dialogs
+# go dark, Adwaita icon set + cursor theme (adwaita-icon-theme).
+THEMES="gnome-themes-extra adwaita-icon-theme"
+PKGS="$BASE $TERMS $EDITORS $DEVTOOLS $THEMES"
 
 log "pacstrap -> $GUI_ROOT"
 mkdir -p "$GUI_ROOT"
