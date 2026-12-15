@@ -83,21 +83,29 @@ install -d "$R/root/.config/hypr"
 # error can never stop the compositor from starting. foot is our terminal.
 cat > "$R/root/.config/hypr/hyprland.lua" <<'EOF'
 -- Café OS — first-boot Hyprland config (amber coffee accents).
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+-- Pin a small 16:9 default (VirtualBox's "preferred" mode is often oddly
+-- large/shaped). Change with: hyprctl keyword monitor ,1280x720,auto,1
+hl.monitor({ output = "", mode = "1280x720", position = "auto", scale = 1 })
 
 local mainMod = "SUPER"
 
 hl.config({
     general = {
-        gaps_in     = 4,
-        gaps_out    = 8,
+        gaps_in     = 6,
+        gaps_out    = 12,
         border_size = 2,
         col = {
             active_border   = { colors = { "rgba(cc8844ee)" } },
             inactive_border = "rgba(3a2a1aaa)",
         },
     },
-    decoration = { rounding = 4 },
+    -- Soft rounding + gentle depth (inactive windows recede). Blur stays off
+    -- so it's smooth under software GL in VirtualBox.
+    decoration = {
+        rounding         = 9,
+        active_opacity   = 1.0,
+        inactive_opacity = 0.93,
+    },
     -- Hide the error overlay (the benign "started without start-hyprland"
     -- advisory lives there; we launch Hyprland directly by design).
     debug = { suppress_errors = true },
@@ -109,34 +117,26 @@ hl.bind(mainMod .. " + Q",      hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + C",      hl.dsp.window.close())
 hl.bind(mainMod .. " + M",      hl.dsp.exec_cmd("hyprctl dispatch exit"))
 
--- Autostart: wallpaper daemon, top bar, and a terminal.
+-- Autostart: wallpaper (swaybg), top bar, and a terminal.
 hl.on("hyprland.start", function()
-    hl.exec_cmd("hyprpaper")
+    hl.exec_cmd("swaybg -m fill -i /usr/share/backgrounds/espresso-wall.png")
     hl.exec_cmd("waybar")
     hl.exec_cmd("foot")
 end)
 EOF
 rm -f "$R/root/.config/hypr/hyprland.conf"
 
-log "wallpapers (amber matrix + hacker-chick) + hyprpaper default amber"
+log "wallpapers: original signature art (espresso NYC dusk + hacker-chic synthwave)"
 install -d "$R/usr/share/backgrounds"
-install -m644 "$ROOT_DIR/scripts/gui/assets/cafeos-wall.png" \
-    "$R/usr/share/backgrounds/cafeos-wall.png"
-# hackerchick-wall.jpg is third-party anime art — kept local (gitignored), NOT
-# committed, so the public repo never redistributes it. Install it only if the
-# user has placed it; otherwise the blue theme falls back to no wallpaper.
-if [ -f "$ROOT_DIR/scripts/gui/assets/hackerchick-wall.jpg" ]; then
-    install -m644 "$ROOT_DIR/scripts/gui/assets/hackerchick-wall.jpg" \
-        "$R/usr/share/backgrounds/hackerchick-wall.jpg"
-else
-    log "note: assets/hackerchick-wall.jpg absent (third-party art) — blue wallpaper skipped"
-fi
-cat > "$R/root/.config/hypr/hyprpaper.conf" <<'EOF'
-preload = /usr/share/backgrounds/cafeos-wall.png
-wallpaper = , /usr/share/backgrounds/cafeos-wall.png
-splash = false
-ipc = on
-EOF
+# Original, built-from-scratch art — fully shippable (no third-party images).
+install -m644 "$ROOT_DIR/scripts/gui/assets/espresso-wall.png" \
+    "$R/usr/share/backgrounds/espresso-wall.png"
+install -m644 "$ROOT_DIR/scripts/gui/assets/hackerchic-wall.png" \
+    "$R/usr/share/backgrounds/hackerchic-wall.png"
+# Keep the old amber-matrix as an extra, if present.
+[ -f "$ROOT_DIR/scripts/gui/assets/cafeos-wall.png" ] && \
+    install -m644 "$ROOT_DIR/scripts/gui/assets/cafeos-wall.png" \
+        "$R/usr/share/backgrounds/cafeos-wall.png"
 
 log "waybar: clock + workspaces, amber + blue themes (bar matches wallpaper)"
 install -d "$R/root/.config/waybar"
@@ -223,23 +223,21 @@ theme="${1:-espresso}"
 case "$theme" in amber) theme=espresso ;; blue) theme=hackerchic ;; esac
 cfg="$HOME/.config"
 case "$theme" in
-  espresso)   wall=/usr/share/backgrounds/cafeos-wall.png;      border="rgba(cc8844ee)" ;;
-  hackerchic) wall=/usr/share/backgrounds/hackerchick-wall.jpg; border="rgba(40e0d0ee)" ;;
+  espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ee)" ;;
+  hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ee)" ;;
   *) echo "usage: cafe-theme [espresso|hackerchic]"; exit 1 ;;
 esac
 ln -sf "style-$theme.css" "$cfg/waybar/style.css"
-cat > "$cfg/hypr/hyprpaper.conf" <<EOT
-preload = $wall
-wallpaper = , $wall
-splash = false
-ipc = on
-EOT
-if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-    hyprctl hyprpaper unload all          >/dev/null 2>&1 || true
-    hyprctl hyprpaper preload "$wall"      >/dev/null 2>&1 || true
-    hyprctl hyprpaper wallpaper ", $wall"  >/dev/null 2>&1 || true
+# Swap the wallpaper: kill swaybg and relaunch it on the new image. swaybg has
+# no IPC — this restart is the reliable way and works under software GL.
+pkill swaybg >/dev/null 2>&1 || true
+sleep 0.2
+swaybg -m fill -i "$wall" >/dev/null 2>&1 &
+# Window border follows the theme (live).
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl keyword general:col.active_border "$border" >/dev/null 2>&1 || true
 fi
+# Restart the bar so it picks up the repointed style.css.
 pkill waybar >/dev/null 2>&1 || true
 ( sleep 0.3; waybar >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
 echo "cafe-theme: $theme"
@@ -277,6 +275,25 @@ else
 fi
 EOF
 chmod +x "$R/usr/bin/cafe-vpn-status"
+
+log "fastfetch: custom café-cup logo + slim module set"
+install -d "$R/root/.config/fastfetch"
+cat > "$R/root/.config/fastfetch/config.jsonc" <<'EOF'
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "data",
+    "source": "$1        ) )\n$1       ( (\n$1    .__________.\n$1    |          |]\n$1    |   cafe   |\n$1     \\        /\n$1      `------'\n$2        cafe OS",
+    "color": { "1": "38;2;203;160;106", "2": "38;2;232;184;120" },
+    "padding": { "top": 1, "right": 4 }
+  },
+  "display": { "separator": "  " },
+  "modules": [
+    "title", "separator", "os", "kernel", "uptime", "packages",
+    "wm", "shell", "terminal", "cpu", "memory", "break", "colors"
+  ]
+}
+EOF
 
 log "interactive shell greeting: fastfetch"
 cat > "$R/root/.bashrc" <<'EOF'

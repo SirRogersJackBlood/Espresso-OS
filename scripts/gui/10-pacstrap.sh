@@ -30,9 +30,10 @@ command -v pacstrap >/dev/null || { log "installing arch-install-scripts"; pacma
 #   seatd polkit: seat management; we run as root w/ LIBSEAT_BACKEND=builtin at boot
 # ttf-dejavu: without ANY font, Wayland clients (foot) and Hyprland's own error
 # overlay render every glyph as a tofu box — unreadable. A base font is mandatory.
-# hyprpaper: wallpaper daemon.  waybar: top bar.
+# swaybg: wallpaper daemon (simple + reliable under software GL; hyprpaper was
+# flaky to switch). waybar: top bar.
 # Desktop:
-BASE="base linux linux-firmware mesa hyprland seatd polkit ttf-dejavu hyprpaper waybar"
+BASE="base linux linux-firmware mesa hyprland seatd polkit ttf-dejavu swaybg waybar"
 # Terminals: foot (Wayland default) + alacritty/kitty (Wayland) + xterm/terminator
 # (X11 via xorg-xwayland).  Multiplexers: tmux + screen.  Fetch: fastfetch.
 TERMS="foot alacritty kitty xterm terminator xorg-xwayland tmux screen fastfetch"
