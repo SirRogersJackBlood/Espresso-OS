@@ -96,10 +96,11 @@ hl.config({
     general = {
         gaps_in     = 6,
         gaps_out    = 12,
-        border_size = 2,
+        border_size = 3,
         col = {
-            active_border   = { colors = { "rgba(cc8844ee)" } },
-            inactive_border = "rgba(3a2a1aaa)",
+            -- Fully opaque (ff) so the border is crisp, not feathered.
+            active_border   = { colors = { "rgba(cc8844ff)" } },
+            inactive_border = "rgba(3a2a1aff)",
         },
     },
     -- Soft rounding + gentle depth (inactive windows recede). Blur stays off
@@ -226,8 +227,8 @@ done
 case "$theme" in espresso|hackerchic) ;; *) theme=espresso ;; esac
 cfg="$HOME/.config"
 case "$theme" in
-  espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ee)" ;;
-  hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ee)" ;;
+  espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ff)" ;;
+  hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ff)" ;;
 esac
 ln -sf "style-$theme.css"    "$cfg/waybar/style.css"         2>/dev/null || true
 ln -sf "colors-$theme.ini"   "$cfg/foot/colors.ini"          2>/dev/null || true
@@ -258,8 +259,8 @@ theme="${1:-espresso}"
 case "$theme" in amber) theme=espresso ;; blue) theme=hackerchic ;; esac
 cfg="$HOME/.config"
 case "$theme" in
-  espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ee)" ;;
-  hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ee)" ;;
+  espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ff)" ;;
+  hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ff)" ;;
   *) echo "usage: cafe-theme [espresso|hackerchic]"; exit 1 ;;
 esac
 ln -sf "style-$theme.css" "$cfg/waybar/style.css"
@@ -303,13 +304,16 @@ style=beam
 blink=yes
 EOF
 
-# --- Espresso Amber: muted, roasted coffee tones on deep espresso (alpha 0.9).
-# Desaturated on purpose — warm and sophisticated, not a bright "cartoon" ANSI.
+# --- Espresso Amber: muted roasted-coffee tones on deep espresso. foot 1.28
+# uses [colors-dark] (the default theme) with cursor= inside it; alpha=0.40 so
+# the wallpaper shows through (foot's alpha tints only the cell background —
+# glyphs stay fully opaque, so text is still crisp).
 cat > "$R/root/.config/foot/colors-espresso.ini" <<'EOF'
-[colors]
-alpha=0.90
+[colors-dark]
+alpha=0.40
 background=15100b
 foreground=dcc9ad
+cursor=15100b e0a868
 regular0=2a2017
 regular1=b35a44
 regular2=8f8a56
@@ -326,19 +330,16 @@ bright4=bb9a78
 bright5=cf9a72
 bright6=d8c0a0
 bright7=f2e6d2
-selection-foreground=15100b
-selection-background=c98f4e
-[cursor]
-color=15100b e0a868
 EOF
 
 # --- Electric Blue Chic: muted cool slate with turquoise + electric-blue
-# accents (alpha 0.9). Toned down from neon so it reads refined, not cartoony.
+# accents, same transparent background (alpha 0.40).
 cat > "$R/root/.config/foot/colors-hackerchic.ini" <<'EOF'
-[colors]
-alpha=0.90
+[colors-dark]
+alpha=0.40
 background=080c12
 foreground=cfe6ee
+cursor=080c12 6fe0d4
 regular0=14202b
 regular1=c56b6b
 regular2=57b39f
@@ -355,10 +356,6 @@ bright4=8aa8ec
 bright5=b0a2e0
 bright6=6fe0d4
 bright7=eafaff
-selection-foreground=080c12
-selection-background=49c3bb
-[cursor]
-color=080c12 6fe0d4
 EOF
 
 # Active palette (default Espresso); cafe-theme repoints this symlink.
