@@ -253,9 +253,10 @@ install -d "$R/root/.config/foot"
 # resolves a relative include against the config's own directory.
 cat > "$R/root/.config/foot/foot.ini" <<'EOF'
 # Café OS foot — the palette lives in colors.ini (swapped by cafe-theme).
+# foot requires an absolute include path.
 font=monospace:size=11
 pad=12x12
-include=colors.ini
+include=/root/.config/foot/colors.ini
 EOF
 
 # --- Espresso Amber: warm crema on deep roast, more solid (alpha 0.88) ---
@@ -339,16 +340,25 @@ chmod +x "$R/usr/bin/cafe-vpn-status"
 
 log "fastfetch: custom espresso-cup ASCII (recolors per theme) + slim modules"
 install -d "$R/root/.config/fastfetch"
-# Shared espresso-cup art — steam ($2) rising from a saucered cup ($1), with a
-# crema line. Two configs differ only in color; cafe-theme symlinks config.jsonc.
-# $1 = body accent, $2 = steam/title accent.
-FF_LOGO='$2       ~  ~  ~\n$2      ) ( ) ( )\n$1    ._____________.\n$1    |  .=======.  |\n$1    |  | ~~~~~ |  |__\n$1    |  |       |  |  )\n$1    |  `=======`  |_/\n$1    `._____________.\x27\n$1      `.=========.\x27\n$2         café OS'
+# Art lives in a RAW file (type:file) so there is no JSON escaping to break.
+# $1 = cup body, $2 = steam/title accent; configs supply the colors.
+cat > "$R/root/.config/fastfetch/cup.txt" <<'EOT'
+$2        ) ) )
+$2       ( ( (
+$1     .-----------.
+$1     |  ~~~~~~~  |___
+$1     | espresso  |   )
+$1     |           |__/
+$1     '-----------'
+$1      \_________/
+$2         café OS
+EOT
 mk_ff() {  # $1=file  $2=color1(SGR)  $3=color2(SGR)
   cat > "$R/root/.config/fastfetch/$1" <<EOT
 {
   "logo": {
-    "type": "data",
-    "source": "$FF_LOGO",
+    "type": "file",
+    "source": "/root/.config/fastfetch/cup.txt",
     "color": { "1": "$2", "2": "$3" },
     "padding": { "top": 1, "right": 4 }
   },
