@@ -43,7 +43,7 @@ EDITORS="geany neovim vim nano"
 DEVTOOLS="gcc nasm gdb make binutils"
 # GUI theming: Adwaita-dark GTK theme (gnome-themes-extra) so geany + dialogs
 # go dark, Adwaita icon set + cursor theme (adwaita-icon-theme).
-THEMES="gnome-themes-extra adwaita-icon-theme"
+THEMES="gnome-themes-extra adwaita-icon-theme ttf-nerd-fonts-symbols-mono"
 PKGS="$BASE $TERMS $EDITORS $DEVTOOLS $THEMES"
 
 log "pacstrap -> $GUI_ROOT"

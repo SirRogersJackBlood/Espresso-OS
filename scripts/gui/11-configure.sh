@@ -148,25 +148,22 @@ cat > "$R/root/.config/waybar/config.jsonc" <<'EOF'
 {
     "layer": "top",
     "position": "top",
-    "height": 26,
-    "spacing": 4,
-    "modules-left": ["hyprland/workspaces"],
-    "modules-center": ["custom/brand"],
-    "modules-right": ["cpu", "memory", "network", "custom/vpn", "clock"],
-    "hyprland/workspaces": {
-        "format": "{id}",
-        "on-click": "activate"
-    },
-    "custom/brand": {
-        "format": "café OS",
-        "tooltip": false
-    },
-    "cpu":    { "format": "CPU {usage}%", "interval": 2 },
-    "memory": { "format": "RAM {percentage}%", "interval": 5 },
+    "height": 30,
+    "margin-top": 7,
+    "margin-left": 12,
+    "margin-right": 12,
+    "spacing": 0,
+    "modules-left": ["custom/launcher", "hyprland/workspaces"],
+    "modules-center": ["clock"],
+    "modules-right": ["cpu", "memory", "network", "custom/vpn", "custom/host"],
+    "custom/launcher": { "format": "", "tooltip": false, "on-click": "foot" },
+    "hyprland/workspaces": { "format": "{id}", "on-click": "activate" },
+    "cpu":    { "format": " {usage}%", "interval": 2 },
+    "memory": { "format": " {percentage}%", "interval": 5 },
     "network": {
-        "format-wifi": "{essid} {signalStrength}%",
-        "format-ethernet": "NET {ipaddr}",
-        "format-disconnected": "NET down",
+        "format-wifi": " {signalStrength}%",
+        "format-ethernet": " {ipaddr}",
+        "format-disconnected": " down",
         "tooltip-format": "{ifname}  {ipaddr}",
         "interval": 5
     },
@@ -175,9 +172,14 @@ cat > "$R/root/.config/waybar/config.jsonc" <<'EOF'
         "interval": 5,
         "tooltip": true
     },
+    "custom/host": {
+        "exec": "cafe-host",
+        "interval": 30,
+        "tooltip": false
+    },
     "clock": {
-        "format": "{:%a %d %b  %H:%M}",
-        "format-alt": "{:%a %d %b  %I:%M %p}",
+        "format": " {:%I:%M %p  ·  %a, %b %d}",
+        "format-alt": " {:%H:%M  ·  %a, %b %d}",
         "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
     }
 }
@@ -187,29 +189,51 @@ EOF
 # Two themes only, named to concept:
 #   Espresso Lyfe — amber grounds / crema on deep espresso (default)
 #   Hacker Chic   — electric blue + turquoise over the lounge scene
+# Floating "islands": the three module groups (.modules-left/center/right)
+# each get a rounded translucent pill, like the Gemini mockup.
 cat > "$R/root/.config/waybar/style-espresso.css" <<'EOF'
 /* Espresso Lyfe — amber grounds, NYC-street coffee. */
-* { font-family: "DejaVu Sans Mono"; font-size: 11px; min-height: 0; }
-window#waybar { background: rgba(16,11,7,0.74); color: #cba06a; }
-#workspaces button { color: #7a6448; padding: 0 6px; margin: 2px 1px; background: transparent; border-radius: 6px; }
+* {
+    font-family: "Symbols Nerd Font Mono", "DejaVu Sans Mono";
+    font-size: 13px; min-height: 0;
+}
+window#waybar { background: transparent; }
+.modules-left, .modules-center, .modules-right {
+    background: rgba(20,13,8,0.82);
+    border: 1px solid rgba(204,136,68,0.35);
+    border-radius: 15px;
+    padding: 0 6px;
+}
+#custom-launcher { color: #e8b878; font-size: 15px; padding: 0 10px 0 8px; }
+#workspaces button { color: #7a6448; padding: 0 7px; margin: 3px 1px; background: transparent; border-radius: 10px; }
 #workspaces button.active { color: #140f07; background: #cc8844; font-weight: bold; }
 #workspaces button:hover { color: #ffffff; background: #2a1a0c; }
-#custom-brand { color: #e8b878; font-weight: bold; letter-spacing: 3px; }
-#cpu, #memory, #network, #custom-vpn { color: #cba06a; padding: 0 8px; }
-#custom-vpn { color: #d98a46; }
-#clock { color: #f0c88c; padding: 0 10px 0 8px; font-weight: bold; }
+#clock { color: #f0c88c; padding: 0 14px; font-weight: bold; }
+#cpu, #memory, #network, #custom-vpn, #custom-host { color: #cba06a; padding: 0 9px; }
+#custom-vpn  { color: #d98a46; }
+#custom-host { color: #e8b878; font-weight: bold; padding-right: 12px; }
 EOF
 cat > "$R/root/.config/waybar/style-hackerchic.css" <<'EOF'
-/* Hacker Chic — electric blue sunrise at the lounge. */
-* { font-family: "DejaVu Sans Mono"; font-size: 11px; min-height: 0; }
-window#waybar { background: rgba(7,11,16,0.74); color: #7fd4e8; }
-#workspaces button { color: #567f90; padding: 0 6px; margin: 2px 1px; background: transparent; border-radius: 6px; }
+/* Hacker Chic — electric blue, subway neon. */
+* {
+    font-family: "Symbols Nerd Font Mono", "DejaVu Sans Mono";
+    font-size: 13px; min-height: 0;
+}
+window#waybar { background: transparent; }
+.modules-left, .modules-center, .modules-right {
+    background: rgba(8,12,18,0.82);
+    border: 1px solid rgba(64,224,208,0.35);
+    border-radius: 15px;
+    padding: 0 6px;
+}
+#custom-launcher { color: #82f0ff; font-size: 15px; padding: 0 10px 0 8px; }
+#workspaces button { color: #567f90; padding: 0 7px; margin: 3px 1px; background: transparent; border-radius: 10px; }
 #workspaces button.active { color: #04131a; background: #40e0d0; font-weight: bold; }
 #workspaces button:hover { color: #ffffff; background: #123540; }
-#custom-brand { color: #82f0ff; font-weight: bold; letter-spacing: 3px; }
-#cpu, #memory, #network, #custom-vpn { color: #7fd4e8; padding: 0 8px; }
-#custom-vpn { color: #38bdf8; }
-#clock { color: #9fe8ff; padding: 0 10px 0 8px; font-weight: bold; }
+#clock { color: #9fe8ff; padding: 0 14px; font-weight: bold; }
+#cpu, #memory, #network, #custom-vpn, #custom-host { color: #7fd4e8; padding: 0 9px; }
+#custom-vpn  { color: #38bdf8; }
+#custom-host { color: #82f0ff; font-weight: bold; padding-right: 12px; }
 EOF
 # Active style is a symlink; default = Espresso Lyfe. `cafe-theme` repoints it.
 ln -sf style-espresso.css "$R/root/.config/waybar/style.css"
@@ -449,20 +473,35 @@ fi
 EOF
 chmod +x "$R/usr/bin/cafe-vpn-status"
 
+log "cafe-host (waybar badge: espresso-os / hacker-chic per active theme)"
+cat > "$R/usr/bin/cafe-host" <<'EOF'
+#!/bin/sh
+# Prints the host badge for the waybar custom/host module, matching the
+# active theme (read from the waybar style.css symlink).
+case "$(readlink "$HOME/.config/waybar/style.css" 2>/dev/null)" in
+  *hackerchic*) echo " hacker-chic" ;;
+  *)            echo " espresso-os" ;;
+esac
+EOF
+chmod +x "$R/usr/bin/cafe-host"
+
 log "fastfetch: custom espresso-cup ASCII (recolors per theme) + slim modules"
 install -d "$R/root/.config/fastfetch"
 # Art lives in a RAW file (type:file) so there is no JSON escaping to break.
 # $1 = cup body, $2 = steam/title accent; configs supply the colors.
 cat > "$R/root/.config/fastfetch/cup.txt" <<'EOT'
-$2        ) ) )
-$2       ( ( (
-$1     .-----------.
-$1     |  ~~~~~~~  |___
-$1     | espresso  |   )
-$1     |           |__/
-$1     '-----------'
-$1      \_________/
-$2         café OS
+$2            )   )   )
+$2           (   (   (
+$2            )   )   )
+$1       ._______________.
+$1       |  ___________  |
+$1       | | ~~~~~~~~~ | |___
+$1       | | espresso  | |   )
+$1       | |___________| |__/
+$1       |_______________|
+$1        \_____________/
+$1         `-----------'
+$2            café OS
 EOT
 mk_ff() {  # $1=file  $2=color1(SGR)  $3=color2(SGR)
   cat > "$R/root/.config/fastfetch/$1" <<EOT
