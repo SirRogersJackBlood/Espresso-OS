@@ -115,16 +115,33 @@ hl.config({
     debug = { suppress_errors = true },
 })
 
+-- Float the cava visualizer as a pinned, borderless panel in the lower-left,
+-- like the Gemini mockup. foot is launched with --app-id=cafe-cava.
+hl.window_rule({
+    name  = "cafe-cava",
+    match = { class = "cafe-cava" },
+    float     = true,
+    size      = "560 240",
+    move      = "24 monitor_h-288",
+    no_border = true,
+    no_anim   = true,
+    pin       = true,
+    no_focus  = true,
+})
+
 -- Keybinds (only exec_cmd + window.close are used — both guaranteed valid).
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + Q",      hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + C",      hl.dsp.window.close())
 hl.bind(mainMod .. " + M",      hl.dsp.exec_cmd("hyprctl dispatch exit"))
 
--- Autostart: cafe-boot-theme (wallpaper + bar + border per kernel cmdline),
+-- Autostart: theme, the audio graph (so cava has a source), the cava panel,
 -- then a terminal.
 hl.on("hyprland.start", function()
     hl.exec_cmd("cafe-boot-theme")
+    hl.exec_cmd("pipewire")
+    hl.exec_cmd("wireplumber")
+    hl.exec_cmd("foot --app-id=cafe-cava -e cava")
     hl.exec_cmd("foot")
 end)
 EOF
@@ -132,7 +149,7 @@ rm -f "$R/root/.config/hypr/hyprland.conf"
 
 log "wallpapers: original signature art (espresso NYC dusk + hacker-chic synthwave)"
 install -d "$R/usr/share/backgrounds"
-# Original, built-from-scratch art — fully shippable (no third-party images).
+# User-provided art (espresso coffee-waves, hackerchic subway-car).
 install -m644 "$ROOT_DIR/scripts/gui/assets/espresso-wall.png" \
     "$R/usr/share/backgrounds/espresso-wall.png"
 install -m644 "$ROOT_DIR/scripts/gui/assets/hackerchic-wall.png" \
@@ -259,6 +276,7 @@ ln -sf "colors-$theme.ini"   "$cfg/foot/colors.ini"          2>/dev/null || true
 ln -sf "config-$theme.jsonc" "$cfg/fastfetch/config.jsonc"   2>/dev/null || true
 ln -sf "gtk-$theme.css"      "$cfg/gtk-3.0/gtk.css"          2>/dev/null || true
 ln -sf "gtk-$theme.css"      "$cfg/gtk-4.0/gtk.css"          2>/dev/null || true
+ln -sf "config-$theme"       "$cfg/cava/config"              2>/dev/null || true
 swaybg -m fill -i "$wall" >/dev/null 2>&1 &
 waybar >/dev/null 2>&1 &
 # The border + cursor need Hyprland's IPC up; retry briefly.
@@ -294,6 +312,7 @@ ln -sf "colors-$theme.ini"    "$cfg/foot/colors.ini"        2>/dev/null || true
 ln -sf "config-$theme.jsonc"  "$cfg/fastfetch/config.jsonc" 2>/dev/null || true
 ln -sf "gtk-$theme.css"       "$cfg/gtk-3.0/gtk.css"        2>/dev/null || true
 ln -sf "gtk-$theme.css"       "$cfg/gtk-4.0/gtk.css"        2>/dev/null || true
+ln -sf "config-$theme"        "$cfg/cava/config"            2>/dev/null || true
 # Swap the wallpaper: kill swaybg and relaunch it on the new image. swaybg has
 # no IPC — this restart is the reliable way and works under software GL.
 pkill swaybg >/dev/null 2>&1 || true
@@ -306,6 +325,9 @@ fi
 # Restart the bar so it picks up the repointed style.css.
 pkill waybar >/dev/null 2>&1 || true
 ( sleep 0.3; waybar >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
+# Restart the cava panel so the bars recolor to the new theme.
+pkill cava >/dev/null 2>&1 || true
+( sleep 0.4; foot --app-id=cafe-cava -e cava >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
 echo "cafe-theme: $theme"
 EOF
 chmod +x "$R/usr/bin/cafe-theme"
@@ -452,6 +474,42 @@ cat > "$R/root/.config/geany/geany.conf" <<'EOF'
 [geany]
 color_scheme=cafe-espresso.conf
 EOF
+
+log "cava: themed spectrum visualizer (bars recolor per theme)"
+install -d "$R/root/.config/cava"
+cava_cfg() {  # $1=file  $2..$7 gradient colors (low->high)
+  cat > "$R/root/.config/cava/$1" <<EOT
+[general]
+framerate = 60
+autosens = 1
+bar_width = 2
+bar_spacing = 1
+
+[input]
+method = pipewire
+source = auto
+
+[output]
+method = ncurses
+channels = stereo
+
+[color]
+gradient = 1
+gradient_count = 6
+gradient_color_1 = '$2'
+gradient_color_2 = '$3'
+gradient_color_3 = '$4'
+gradient_color_4 = '$5'
+gradient_color_5 = '$6'
+gradient_color_6 = '$7'
+
+[smoothing]
+noise_reduction = 0.35
+EOT
+}
+cava_cfg config-espresso   '#4a2f12' '#8a5a24' '#c98f4e' '#e0a868' '#f0c88c' '#fff3e2'
+cava_cfg config-hackerchic '#0a2a44' '#1766a0' '#2e9fd0' '#40e0d0' '#82f0ff' '#eafaff'
+ln -sf config-espresso "$R/root/.config/cava/config"
 
 log "cafe-vpn-status (waybar module foundation — Tor/I2P/Proton/OpenVPN later)"
 cat > "$R/usr/bin/cafe-vpn-status" <<'EOF'
