@@ -9,6 +9,8 @@ OUT="${OUT:-/mnt/c/Users/Support/Documents/Arch/out}"
 SYSLINUX="${SYSLINUX:-/usr/lib/syslinux/bios}"
 log() { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 R="$GUI_ROOT"
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ASSETS="${ASSETS:-$SCRIPT_DIR/assets}"
 [ -f "$OUT/gui/LiveOS/airootfs.sfs" ] || { echo "run 12-squash.sh first"; exit 1; }
 
 KVER=$(ls "$R/usr/lib/modules" | head -1)
@@ -74,14 +76,38 @@ cp "$R/boot/vmlinuz-linux"            "$ISO/boot/vmlinuz"
 cp "$R/boot/initramfs-cafelive.img"   "$ISO/boot/initramfs.img"
 cp "$OUT/gui/LiveOS/airootfs.sfs"     "$ISO/LiveOS/airootfs.sfs"
 
-cp "$SYSLINUX/isolinux.bin" "$SYSLINUX/ldlinux.c32" "$ISO/isolinux/"
+# Graphical BIOS menu (vesamenu) over the café OS espresso splash.
+cp "$SYSLINUX/isolinux.bin" "$SYSLINUX/ldlinux.c32" \
+   "$SYSLINUX/vesamenu.c32" "$SYSLINUX/libcom32.c32" "$SYSLINUX/libutil.c32" \
+   "$ISO/isolinux/"
+cp "$ASSETS/boot-splash.png" "$ISO/isolinux/splash.png"
 cat > "$ISO/isolinux/isolinux.cfg" <<'EOF'
+UI vesamenu.c32
 DEFAULT gui
-PROMPT 0
-TIMEOUT 30
+TIMEOUT 50
+MENU BACKGROUND splash.png
+MENU RESOLUTION 640 480
+
+# Amber-on-espresso styling (colors are AARRGGBB).
+MENU COLOR sel         7;37;40   #ff120d08 #ffcc8844 all
+MENU COLOR unsel       37;40     #ffe8d6bc #00000000 std
+MENU COLOR hotkey      1;37;40   #fff0c88c #00000000 std
+MENU COLOR hotsel      1;7;37;40 #ff120d08 #ffe8b878 all
+MENU COLOR border      30;44     #00000000 #00000000 std
+MENU COLOR scrollbar   30;44     #00000000 #00000000 std
+MENU COLOR timeout     37;40     #c0e8d6bc #00000000 std
+MENU COLOR timeout_msg 37;40     #c0e8d6bc #00000000 std
+
+# Push the single entry into the open lower third of the splash.
+MENU VSHIFT 25
+MENU ROWS 1
+MENU MARGIN 8
+MENU TIMEOUTROW 28
+
 LABEL gui
+  MENU LABEL Start ^cafe OS  (GUI live)
   KERNEL /boot/vmlinuz
-  APPEND initrd=/boot/initramfs.img loglevel=7
+  APPEND initrd=/boot/initramfs.img loglevel=4
 EOF
 
 log "writing hybrid ISO (BIOS)"

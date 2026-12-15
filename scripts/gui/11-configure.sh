@@ -213,10 +213,10 @@ ln -sf style-espresso.css "$R/root/.config/waybar/style.css"
 log "cafe-theme switcher (wallpaper + bar + border, matched)"
 cat > "$R/usr/bin/cafe-theme" <<'EOF'
 #!/bin/sh
-# cafe-theme [espresso|hackerchic] — switch the Café OS desktop theme. The top
-# bar and window border always match the wallpaper:
-#   espresso   -> amber matrix wallpaper + amber grounds bar/border (default)
-#   hackerchic -> lounge wallpaper       + electric blue/turquoise bar/border
+# cafe-theme [espresso|hackerchic] — switch the whole Café OS look at once:
+# wallpaper + waybar + window border + foot terminal palette + fastfetch logo.
+#   espresso   -> NYC-dusk wallpaper  + amber grounds everything (default)
+#   hackerchic -> synthwave wallpaper + electric blue/turquoise everything
 # Aliases: amber=espresso, blue=hackerchic.
 set -eu
 theme="${1:-espresso}"
@@ -228,6 +228,9 @@ case "$theme" in
   *) echo "usage: cafe-theme [espresso|hackerchic]"; exit 1 ;;
 esac
 ln -sf "style-$theme.css" "$cfg/waybar/style.css"
+# Terminal palette + fetch logo follow the theme (new foot windows pick it up).
+ln -sf "colors-$theme.ini"    "$cfg/foot/colors.ini"      2>/dev/null || true
+ln -sf "config-$theme.jsonc"  "$cfg/fastfetch/config.jsonc" 2>/dev/null || true
 # Swap the wallpaper: kill swaybg and relaunch it on the new image. swaybg has
 # no IPC — this restart is the reliable way and works under software GL.
 pkill swaybg >/dev/null 2>&1 || true
@@ -244,17 +247,75 @@ echo "cafe-theme: $theme"
 EOF
 chmod +x "$R/usr/bin/cafe-theme"
 
-log "foot terminal: transparent coffee background"
+log "foot terminal: theme-aware colors (espresso amber / electric blue chic)"
 install -d "$R/root/.config/foot"
+# foot.ini pulls colors from colors.ini (a symlink cafe-theme repoints). foot
+# resolves a relative include against the config's own directory.
 cat > "$R/root/.config/foot/foot.ini" <<'EOF'
-# Café OS foot config — stealthy, see-through over the wallpaper.
+# Café OS foot — the palette lives in colors.ini (swapped by cafe-theme).
 font=monospace:size=11
-pad=10x10
-[colors]
-alpha=0.78
-background=140f0a
-foreground=e8d6bc
+pad=12x12
+include=colors.ini
 EOF
+
+# --- Espresso Amber: warm crema on deep roast, more solid (alpha 0.88) ---
+cat > "$R/root/.config/foot/colors-espresso.ini" <<'EOF'
+[colors]
+alpha=0.88
+background=120d08
+foreground=ecdcc2
+regular0=2a1d12
+regular1=c85a3c
+regular2=a08a2e
+regular3=cc8844
+regular4=8f6a44
+regular5=b5714a
+regular6=caa070
+regular7=e8d6bc
+bright0=4a3522
+bright1=e0754f
+bright2=c7ab46
+bright3=e8b878
+bright4=b98a5a
+bright5=d79866
+bright6=e8c89a
+bright7=fff3e2
+selection-foreground=120d08
+selection-background=cc8844
+[cursor]
+color=120d08 e8b878
+EOF
+
+# --- Electric Blue Chic: icy fg, turquoise + electric-blue accents (0.88) ---
+cat > "$R/root/.config/foot/colors-hackerchic.ini" <<'EOF'
+[colors]
+alpha=0.88
+background=06090f
+foreground=d6f2f7
+regular0=0e1620
+regular1=d35f5f
+regular2=49c7b0
+regular3=d9c06a
+regular4=6a85ff
+regular5=9f85d8
+regular6=40e0d0
+regular7=cfeef6
+bright0=24323f
+bright1=ef7f7f
+bright2=66e0cc
+bright3=f0dc90
+bright4=8aa0ff
+bright5=b7a0f0
+bright6=82f0ff
+bright7=ffffff
+selection-foreground=06090f
+selection-background=40e0d0
+[cursor]
+color=06090f 82f0ff
+EOF
+
+# Active palette (default Espresso); cafe-theme repoints this symlink.
+ln -sf colors-espresso.ini "$R/root/.config/foot/colors.ini"
 
 log "cafe-vpn-status (waybar module foundation — Tor/I2P/Proton/OpenVPN later)"
 cat > "$R/usr/bin/cafe-vpn-status" <<'EOF'
@@ -276,15 +337,19 @@ fi
 EOF
 chmod +x "$R/usr/bin/cafe-vpn-status"
 
-log "fastfetch: custom café-cup logo + slim module set"
+log "fastfetch: custom espresso-cup ASCII (recolors per theme) + slim modules"
 install -d "$R/root/.config/fastfetch"
-cat > "$R/root/.config/fastfetch/config.jsonc" <<'EOF'
+# Shared espresso-cup art — steam ($2) rising from a saucered cup ($1), with a
+# crema line. Two configs differ only in color; cafe-theme symlinks config.jsonc.
+# $1 = body accent, $2 = steam/title accent.
+FF_LOGO='$2       ~  ~  ~\n$2      ) ( ) ( )\n$1    ._____________.\n$1    |  .=======.  |\n$1    |  | ~~~~~ |  |__\n$1    |  |       |  |  )\n$1    |  `=======`  |_/\n$1    `._____________.\x27\n$1      `.=========.\x27\n$2         café OS'
+mk_ff() {  # $1=file  $2=color1(SGR)  $3=color2(SGR)
+  cat > "$R/root/.config/fastfetch/$1" <<EOT
 {
-  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
     "type": "data",
-    "source": "$1        ) )\n$1       ( (\n$1    .__________.\n$1    |          |]\n$1    |   cafe   |\n$1     \\        /\n$1      `------'\n$2        cafe OS",
-    "color": { "1": "38;2;203;160;106", "2": "38;2;232;184;120" },
+    "source": "$FF_LOGO",
+    "color": { "1": "$2", "2": "$3" },
     "padding": { "top": 1, "right": 4 }
   },
   "display": { "separator": "  " },
@@ -293,7 +358,12 @@ cat > "$R/root/.config/fastfetch/config.jsonc" <<'EOF'
     "wm", "shell", "terminal", "cpu", "memory", "break", "colors"
   ]
 }
-EOF
+EOT
+}
+mk_ff config-espresso.jsonc   "38;2;203;160;106" "38;2;232;184;120"
+mk_ff config-hackerchic.jsonc "38;2;64;224;208"  "38;2;130;240;255"
+# Active fetch theme (default Espresso); cafe-theme repoints this symlink.
+ln -sf config-espresso.jsonc "$R/root/.config/fastfetch/config.jsonc"
 
 log "interactive shell greeting: fastfetch"
 cat > "$R/root/.bashrc" <<'EOF'
