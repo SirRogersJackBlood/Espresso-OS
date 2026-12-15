@@ -135,12 +135,11 @@ hl.bind(mainMod .. " + Q",      hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + C",      hl.dsp.window.close())
 hl.bind(mainMod .. " + M",      hl.dsp.exec_cmd("hyprctl dispatch exit"))
 
--- Autostart: theme, the audio graph (so cava has a source), the cava panel,
--- then a terminal.
+-- Autostart: theme, the demo-loop feeder (drives the visualizer silently),
+-- the cava panel, then a terminal.
 hl.on("hyprland.start", function()
     hl.exec_cmd("cafe-boot-theme")
-    hl.exec_cmd("pipewire")
-    hl.exec_cmd("wireplumber")
+    hl.exec_cmd("sh -c 'cafe-cava-feed &'")
     hl.exec_cmd("foot --app-id=cafe-cava -e cava")
     hl.exec_cmd("foot")
 end)
@@ -486,8 +485,10 @@ bar_width = 2
 bar_spacing = 1
 
 [input]
-method = pipewire
-source = auto
+method = fifo
+source = /tmp/cafe-cava.fifo
+sample_rate = 44100
+sample_bits = 16
 
 [output]
 method = ncurses
@@ -510,6 +511,20 @@ EOT
 cava_cfg config-espresso   '#4a2f12' '#8a5a24' '#c98f4e' '#e0a868' '#f0c88c' '#fff3e2'
 cava_cfg config-hackerchic '#0a2a44' '#1766a0' '#2e9fd0' '#40e0d0' '#82f0ff' '#eafaff'
 ln -sf config-espresso "$R/root/.config/cava/config"
+
+# Original demo loop (generated) + feeder: cava always animates, silently, with
+# no audio hardware. cafe-cava-feed streams the loop into cava's FIFO forever.
+install -D -m644 "$ROOT_DIR/scripts/gui/assets/cava-demo.raw" \
+    "$R/usr/share/cafe/cava-demo.raw"
+cat > "$R/usr/bin/cafe-cava-feed" <<'EOF'
+#!/bin/sh
+# Continuously feed the demo loop (s16le 44100 stereo) into cava's FIFO.
+F=/tmp/cafe-cava.fifo
+[ -p "$F" ] || { rm -f "$F"; mkfifo "$F"; }
+# Re-open on each pass so a cava restart (SIGPIPE) just loops again.
+while :; do cat /usr/share/cafe/cava-demo.raw > "$F" 2>/dev/null || sleep 0.2; done
+EOF
+chmod +x "$R/usr/bin/cafe-cava-feed"
 
 log "cafe-vpn-status (waybar module foundation — Tor/I2P/Proton/OpenVPN later)"
 cat > "$R/usr/bin/cafe-vpn-status" <<'EOF'

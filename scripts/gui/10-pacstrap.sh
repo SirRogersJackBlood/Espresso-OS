@@ -44,8 +44,9 @@ DEVTOOLS="gcc nasm gdb make binutils"
 # GUI theming: Adwaita-dark GTK theme (gnome-themes-extra) so geany + dialogs
 # go dark, Adwaita icon set + cursor theme (adwaita-icon-theme).
 THEMES="gnome-themes-extra adwaita-icon-theme ttf-nerd-fonts-symbols-mono"
-# Audio + visualizer: cava spectrum bars; pipewire graph so cava has a source.
-AUDIO="cava pipewire pipewire-pulse wireplumber"
+# Visualizer: cava spectrum bars. We feed it an original demo loop over a FIFO
+# (always animated, silent, no audio backend needed), so no pipewire required.
+AUDIO="cava"
 PKGS="$BASE $TERMS $EDITORS $DEVTOOLS $THEMES $AUDIO"
 
 log "pacstrap -> $GUI_ROOT"
