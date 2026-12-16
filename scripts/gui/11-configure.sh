@@ -114,6 +114,9 @@ hl.config({
     -- Hide the error overlay (the benign "started without start-hyprland"
     -- advisory lives there; we launch Hyprland directly by design).
     debug = { suppress_errors = true },
+    -- force_split = 2: every new tile opens to the RIGHT of the focused one,
+    -- so the shell stays left and the neovim editor lands on the right.
+    dwindle = { force_split = 2, preserve_split = true },
 })
 
 -- Floating, pinned, borderless panels (percent positions so they land right at
@@ -298,10 +301,16 @@ cat > "$R/usr/bin/cafe-boot-theme" <<'EOF'
 # (cafe.theme=espresso|hackerchic, default espresso), points the config
 # symlinks, then launches the wallpaper + bar and sets the window border.
 theme=espresso
+res=""
 for tok in $(cat /proc/cmdline 2>/dev/null); do
-    case "$tok" in cafe.theme=*) theme=${tok#cafe.theme=} ;; esac
+    case "$tok" in
+      cafe.theme=*) theme=${tok#cafe.theme=} ;;
+      cafe.res=*)   res=${tok#cafe.res=} ;;
+    esac
 done
 case "$theme" in espresso|hackerchic|cypher) ;; *) theme=espresso ;; esac
+# Accept only WIDTHxHEIGHT (e.g. 1920x1080); anything else means "keep default".
+case "$res" in *[!0-9x]*|""|x*|*x) res="" ;; esac
 cfg="$HOME/.config"
 case "$theme" in
   espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ff)"; inactive="rgba(3a2a1aff)" ;;
@@ -326,6 +335,8 @@ waybar >/dev/null 2>&1 &
       hyprctl keyword general:col.active_border   "$border"   >/dev/null 2>&1
       hyprctl keyword general:col.inactive_border "$inactive" >/dev/null 2>&1
       hyprctl setcursor Adwaita 24 >/dev/null 2>&1 || true
+      # Resolution chosen at the boot menu (cafe.res=WxH) overrides the default.
+      [ -n "$res" ] && hyprctl keyword monitor ",$res,auto,1" >/dev/null 2>&1
       break
     fi
     t=$((t + 1)); sleep 0.25

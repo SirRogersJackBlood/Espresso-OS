@@ -118,11 +118,11 @@ MENU COLOR scrollbar   30;44     #00000000 #00000000 std
 MENU COLOR timeout     37;40     $C_TMO std
 MENU COLOR timeout_msg 37;40     $C_TMO std
 
-# Three entries in the open lower third — pick your vibe at boot.
-MENU VSHIFT 21
-MENU ROWS 3
+# Themes up top (boot at the 1080p default); a submenu picks another resolution.
+MENU VSHIFT 18
+MENU ROWS 5
 MENU MARGIN 8
-MENU TIMEOUTROW 29
+MENU TIMEOUTROW 30
 
 LABEL espresso
   MENU LABEL Start cafe OS  -  ^Espresso Lyfe
@@ -139,6 +139,29 @@ LABEL cypher
   KERNEL /boot/vmlinuz
   APPEND initrd=/boot/initramfs.img loglevel=4 cafe.theme=cypher
 EOF
+
+# Resolution submenu: theme x resolution (passes cafe.res=WxH to the boot theme
+# script, which applies it live via hyprctl once Hyprland's IPC is up).
+{
+  echo ""
+  echo "MENU SEPARATOR"
+  echo "MENU BEGIN resmenu"
+  echo "MENU TITLE Pick a resolution  (^R)"
+  for r in 1920x1080 1600x900 1366x768 1280x720 2560x1440; do
+    for t in espresso:Espresso hackerchic:"Hacker Chic" cypher:Cypher; do
+      id=${t%%:*}; name=${t#*:}
+      echo "LABEL ${id}_${r}"
+      echo "  MENU LABEL ${name}  @  ${r}"
+      echo "  KERNEL /boot/vmlinuz"
+      echo "  APPEND initrd=/boot/initramfs.img loglevel=4 cafe.theme=${id} cafe.res=${r}"
+    done
+    echo "MENU SEPARATOR"
+  done
+  echo "LABEL backtomain"
+  echo "  MENU LABEL <  Back"
+  echo "  MENU EXIT"
+  echo "MENU END"
+} >> "$ISO/isolinux/isolinux.cfg"
 
 log "writing hybrid ISO (BIOS)"
 NAME="$OUT/gui.iso"
