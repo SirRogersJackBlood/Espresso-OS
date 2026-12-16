@@ -34,15 +34,13 @@ command -v pacstrap >/dev/null || { log "installing arch-install-scripts"; pacma
 # flaky to switch). waybar: top bar.
 # Desktop:
 BASE="base linux linux-firmware mesa hyprland seatd polkit ttf-dejavu swaybg waybar"
-# Terminals: foot (Wayland default) + alacritty/kitty (Wayland) + xterm/terminator
-# (X11 via xorg-xwayland).  Multiplexers: tmux + screen.  Fetch: fastfetch.
-TERMS="foot alacritty kitty xterm terminator xorg-xwayland tmux screen fastfetch"
-# Editors / IDE: geany (GUI IDE) + neovim + vim + nano.
-EDITORS="geany neovim vim nano"
-# Toolchain for the C/C++/ASM book: gcc(+g++) nasm gdb make binutils.
-DEVTOOLS="gcc nasm gdb make binutils"
-# GUI theming: Adwaita-dark GTK theme (gnome-themes-extra) so geany + dialogs
-# go dark, Adwaita icon set + cursor theme (adwaita-icon-theme).
+# LEAN retail edition: ONE terminal (foot), XWayland (for conky/X apps), fetch.
+# (Dropped alacritty/kitty/xterm/terminator/tmux/screen — redundant for retail.)
+TERMS="foot xorg-xwayland fastfetch"
+# Editors: neovim (full editor) + nano (quick). (Dropped geany + vim.)
+EDITORS="neovim nano"
+# GUI theming: Adwaita-dark GTK theme (gnome-themes-extra) so dialogs + the file
+# manager go dark, Adwaita icon set + cursor theme, Nerd Font symbols.
 THEMES="gnome-themes-extra adwaita-icon-theme ttf-nerd-fonts-symbols-mono"
 # Visualizer: cava spectrum bars (fed a demo loop over a FIFO, always animated).
 # alsa-utils (aplay) powers the optional `cafe-audio on` audible mode — no
@@ -52,7 +50,12 @@ AUDIO="cava alsa-utils"
 # btop is the per-core system-monitor panel. eww is AUR-only, so conky is the
 # official-repo substitute for the card.
 WIDGETS="conky btop"
-PKGS="$BASE $TERMS $EDITORS $DEVTOOLS $THEMES $AUDIO $WIDGETS"
+# Apps/menu: fuzzel (native Wayland launcher = the tools menu, SUPER+D and
+# right-click) + pcmanfm (lightweight GTK file manager).
+APPS="fuzzel pcmanfm"
+# NOTE: the C/C++/ASM toolchain (gcc/nasm/gdb/make/binutils) lives in the Core
+# and Espresso/pentest editions, not this lean retail desktop.
+PKGS="$BASE $TERMS $EDITORS $THEMES $AUDIO $WIDGETS $APPS"
 
 log "pacstrap -> $GUI_ROOT"
 mkdir -p "$GUI_ROOT"

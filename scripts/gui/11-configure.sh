@@ -134,6 +134,8 @@ hl.bind(mainMod .. " + Q",      hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + C",      hl.dsp.window.close())
 hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd("cafe-card"))   -- toggle now-playing card
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("foot -e nvim")) -- editor on demand
+hl.bind(mainMod .. " + D",      hl.dsp.exec_cmd("fuzzel"))      -- tools / app menu
+hl.bind(mainMod .. ", mouse:273", hl.dsp.exec_cmd("fuzzel"))   -- SUPER+right-click = menu
 hl.bind(mainMod .. " + M",      hl.dsp.exec_cmd("hyprctl dispatch exit"))
 
 -- Autostart: theme + the demo-loop feeder, then build the tiled desktop
@@ -175,7 +177,7 @@ cat > "$R/root/.config/waybar/config.jsonc" <<'EOF'
     "modules-left": ["custom/launcher", "hyprland/workspaces"],
     "modules-center": ["clock"],
     "modules-right": ["cpu", "memory", "network", "custom/vpn", "custom/host"],
-    "custom/launcher": { "format": "", "tooltip": false, "on-click": "foot" },
+    "custom/launcher": { "format": "", "tooltip": false, "on-click": "fuzzel" },
     "hyprland/workspaces": { "format": "{id}", "on-click": "activate" },
     "cpu":    { "format": " {usage}%", "interval": 2 },
     "memory": { "format": " {percentage}%", "interval": 5 },
@@ -309,6 +311,7 @@ ln -sf "gtk-$theme.css"      "$cfg/gtk-4.0/gtk.css"          2>/dev/null || true
 ln -sf "config-$theme"       "$cfg/cava/config"              2>/dev/null || true
 ln -sf "conky-$theme.conf"   "$cfg/conky/conky.conf"         2>/dev/null || true
 ln -sf "cafe-$theme.theme"    "$cfg/btop/themes/cafe-active.theme" 2>/dev/null || true
+ln -sf "fuzzel-$theme.ini"    "$cfg/fuzzel/fuzzel.ini"             2>/dev/null || true
 swaybg -m fill -i "$wall" >/dev/null 2>&1 &
 waybar >/dev/null 2>&1 &
 # The border + cursor need Hyprland's IPC up. Wait for it (software-GL boots
@@ -356,6 +359,7 @@ ln -sf "gtk-$theme.css"       "$cfg/gtk-4.0/gtk.css"        2>/dev/null || true
 ln -sf "config-$theme"        "$cfg/cava/config"            2>/dev/null || true
 ln -sf "conky-$theme.conf"    "$cfg/conky/conky.conf"       2>/dev/null || true
 ln -sf "cafe-$theme.theme"     "$cfg/btop/themes/cafe-active.theme" 2>/dev/null || true
+ln -sf "fuzzel-$theme.ini"     "$cfg/fuzzel/fuzzel.ini"             2>/dev/null || true
 # Swap the wallpaper: kill swaybg and relaunch it on the new image. swaybg has
 # no IPC — this restart is the reliable way and works under software GL.
 pkill swaybg >/dev/null 2>&1 || true
@@ -527,36 +531,41 @@ cat > "$R/usr/share/icons/default/index.theme" <<'EOF'
 Inherits=Adwaita
 EOF
 
-log "geany: dark espresso editor color scheme + enable it"
-install -d "$R/root/.config/geany/colorschemes"
-cat > "$R/root/.config/geany/colorschemes/cafe-espresso.conf" <<'EOF'
-[theme_info]
-name=Café Espresso
-description=Dark roasted-amber scheme for Café OS
-[named_styles]
-default=#dcc9ad;#15100b;false;false
-selection=#15100b;#c98f4e;false;true
-current_line=;#1d160e;true;false
-line_numbers=#8a7a5c;#120d08;false;false
-margin_line_number=#8a7a5c;#120d08;false;false
-comment=#7f7258;;false;true
-comment_doc=#7f7258;;false;true
-number=#cf9a72;;false;false
-string=#8f8a56;;false;false
-string_eol=#8f8a56;;false;false
-character=#8f8a56;;false;false
-keyword=#e0a868;;true;false
-type=#c7a86a;;false;false
-preprocessor=#b07a56;;false;false
-operator=#cdb89c;;false;false
-identifier=#dcc9ad;;false;false
-function=#e0b878;;false;false
-[named_styles_overrides]
-EOF
-cat > "$R/root/.config/geany/geany.conf" <<'EOF'
-[geany]
-color_scheme=cafe-espresso.conf
-EOF
+log "fuzzel launcher: the tools menu (SUPER+D / SUPER+right-click), themed"
+install -d "$R/root/.config/fuzzel"
+# $1 file  $2 bg  $3 text  $4 accent  $5 sel-bg  $6 border  (all RRGGBBAA)
+fuzzel_cfg() {
+  cat > "$R/root/.config/fuzzel/$1" <<EOT
+[main]
+font=monospace:size=12
+prompt=">  "
+icon-theme=Adwaita
+icons-enabled=yes
+terminal=foot -e
+width=34
+lines=14
+horizontal-pad=22
+vertical-pad=16
+inner-pad=10
+[colors]
+background=$2
+text=$3
+prompt=$4
+input=$3
+match=$4
+selection=$5
+selection-text=$3
+selection-match=$4
+border=$6
+[border]
+width=2
+radius=14
+EOT
+}
+fuzzel_cfg fuzzel-espresso.ini   140d08f2 e8d6bcff e0a868ff 2a2017ff cc8844ff
+fuzzel_cfg fuzzel-hackerchic.ini 080c12f2 cfe6eeff 40e0d0ff 14202bff 40e0d0ff
+fuzzel_cfg fuzzel-cypher.ini     06090df2 cfeffbff 00e5ffff 12202aff ff2fb9ff
+ln -sf fuzzel-espresso.ini "$R/root/.config/fuzzel/fuzzel.ini"
 
 log "cava: themed spectrum visualizer (bars recolor per theme)"
 install -d "$R/root/.config/cava"
