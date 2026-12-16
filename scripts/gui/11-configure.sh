@@ -155,7 +155,10 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("sh -c 'cafe-cava-feed &'")
     hl.exec_cmd("foot --app-id=cafe-cava -e cava")
     hl.exec_cmd("sh -c 'sleep 1; conky -c /root/.config/conky/conky.conf'")
+    -- i3-style two-pane layout: shell terminal (left) tiled beside the neovim
+    -- editor (right), matching the mockups. dwindle tiles them side by side.
     hl.exec_cmd("foot")
+    hl.exec_cmd("foot -e nvim /root/.config/hypr/hyprland.lua")
 end)
 EOF
 rm -f "$R/root/.config/hypr/hyprland.conf"
@@ -167,6 +170,8 @@ install -m644 "$ROOT_DIR/scripts/gui/assets/espresso-wall.png" \
     "$R/usr/share/backgrounds/espresso-wall.png"
 install -m644 "$ROOT_DIR/scripts/gui/assets/hackerchic-wall.png" \
     "$R/usr/share/backgrounds/hackerchic-wall.png"
+install -m644 "$ROOT_DIR/scripts/gui/assets/cypher-wall.png" \
+    "$R/usr/share/backgrounds/cypher-wall.png"
 # Keep the old amber-matrix as an extra, if present.
 [ -f "$ROOT_DIR/scripts/gui/assets/cafeos-wall.png" ] && \
     install -m644 "$ROOT_DIR/scripts/gui/assets/cafeos-wall.png" \
@@ -265,6 +270,27 @@ window#waybar { background: transparent; }
 #custom-vpn  { color: #38bdf8; }
 #custom-host { color: #82f0ff; font-weight: bold; padding-right: 12px; }
 EOF
+cat > "$R/root/.config/waybar/style-cypher.css" <<'EOF'
+/* Cypher — neon cyberpunk lounge (cyan + magenta + yellow). */
+* {
+    font-family: "Symbols Nerd Font Mono", "DejaVu Sans Mono";
+    font-size: 13px; min-height: 0;
+}
+window#waybar { background: transparent; }
+.modules-left   { background: rgba(6,9,13,0.86); border: 1px solid rgba(0,229,255,0.55); border-radius: 15px; padding: 0 6px; }
+.modules-center { background: rgba(6,9,13,0.86); border: 1px solid rgba(255,47,185,0.55); border-radius: 15px; padding: 0 6px; }
+.modules-right  { background: rgba(6,9,13,0.86); border: 1px solid rgba(255,212,0,0.50); border-radius: 15px; padding: 0 6px; }
+#custom-launcher { color: #00e5ff; font-size: 15px; padding: 0 10px 0 8px; }
+#workspaces button { color: #4a7f8c; padding: 0 7px; margin: 3px 1px; background: transparent; border-radius: 10px; }
+#workspaces button.active { color: #06090d; background: #00e5ff; font-weight: bold; }
+#workspaces button:hover { color: #ffffff; background: #10303a; }
+#clock { color: #ff5fc8; padding: 0 14px; font-weight: bold; }
+#cpu { color: #39ff14; padding: 0 9px; }
+#memory { color: #ffd400; padding: 0 9px; }
+#network { color: #00e5ff; padding: 0 9px; }
+#custom-vpn  { color: #ff2fb9; padding: 0 9px; }
+#custom-host { color: #ffd400; font-weight: bold; padding-right: 12px; }
+EOF
 # Active style is a symlink; default = Espresso Lyfe. `cafe-theme` repoints it.
 ln -sf style-espresso.css "$R/root/.config/waybar/style.css"
 
@@ -278,11 +304,12 @@ theme=espresso
 for tok in $(cat /proc/cmdline 2>/dev/null); do
     case "$tok" in cafe.theme=*) theme=${tok#cafe.theme=} ;; esac
 done
-case "$theme" in espresso|hackerchic) ;; *) theme=espresso ;; esac
+case "$theme" in espresso|hackerchic|cypher) ;; *) theme=espresso ;; esac
 cfg="$HOME/.config"
 case "$theme" in
   espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ff)" ;;
   hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ff)" ;;
+  cypher)     wall=/usr/share/backgrounds/cypher-wall.png;     border="rgba(00e5ffff)" ;;
 esac
 ln -sf "style-$theme.css"    "$cfg/waybar/style.css"         2>/dev/null || true
 ln -sf "colors-$theme.ini"   "$cfg/foot/colors.ini"          2>/dev/null || true
@@ -312,12 +339,13 @@ cat > "$R/usr/bin/cafe-theme" <<'EOF'
 # Aliases: amber=espresso, blue=hackerchic.
 set -eu
 theme="${1:-espresso}"
-case "$theme" in amber) theme=espresso ;; blue) theme=hackerchic ;; esac
+case "$theme" in amber) theme=espresso ;; blue) theme=hackerchic ;; neon) theme=cypher ;; esac
 cfg="$HOME/.config"
 case "$theme" in
   espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ff)" ;;
   hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ff)" ;;
-  *) echo "usage: cafe-theme [espresso|hackerchic]"; exit 1 ;;
+  cypher)     wall=/usr/share/backgrounds/cypher-wall.png;     border="rgba(00e5ffff)" ;;
+  *) echo "usage: cafe-theme [espresso|hackerchic|cypher]"; exit 1 ;;
 esac
 ln -sf "style-$theme.css" "$cfg/waybar/style.css"
 # Terminal palette + fetch logo + GTK accent follow the theme (new windows
@@ -422,6 +450,31 @@ bright6=6fe0d4
 bright7=eafaff
 EOF
 
+# --- Cypher: neon cyberpunk — cyan foreground, magenta/green/yellow accents.
+cat > "$R/root/.config/foot/colors-cypher.ini" <<'EOF'
+[colors-dark]
+alpha=0.40
+background=06090d
+foreground=cfeffb
+cursor=06090d 00e5ff
+regular0=12202a
+regular1=ff4f8b
+regular2=39ff14
+regular3=ffd400
+regular4=00a8ff
+regular5=ff2fb9
+regular6=00e5ff
+regular7=cfeffb
+bright0=29465a
+bright1=ff6fa3
+bright2=7bff5a
+bright3=ffe04d
+bright4=5fc8ff
+bright5=ff5fc8
+bright6=6ff2ff
+bright7=ffffff
+EOF
+
 # Active palette (default Espresso); cafe-theme repoints this symlink.
 ln -sf colors-espresso.ini "$R/root/.config/foot/colors.ini"
 
@@ -452,6 +505,12 @@ EOF
 @define-color accent_bg_color   #40e0d0;
 @define-color accent_fg_color   #080c12;
 @define-color theme_selected_bg_color #40e0d0;
+EOF
+  cat > "$R/root/.config/gtk-$v/gtk-cypher.css" <<'EOF'
+@define-color accent_color      #00e5ff;
+@define-color accent_bg_color   #ff2fb9;
+@define-color accent_fg_color   #06090d;
+@define-color theme_selected_bg_color #ff2fb9;
 EOF
   ln -sf gtk-espresso.css "$R/root/.config/gtk-$v/gtk.css"
 done
@@ -529,6 +588,7 @@ EOT
 }
 cava_cfg config-espresso   '#4a2f12' '#8a5a24' '#c98f4e' '#e0a868' '#f0c88c' '#fff3e2'
 cava_cfg config-hackerchic '#0a2a44' '#1766a0' '#2e9fd0' '#40e0d0' '#82f0ff' '#eafaff'
+cava_cfg config-cypher     '#00e5ff' '#19c3f5' '#6f8bff' '#b84fe0' '#ff2fb9' '#ff8a3d'
 ln -sf config-espresso "$R/root/.config/cava/config"
 
 # Original demo loop (generated) + feeder: cava always animates, silently, with
@@ -549,6 +609,7 @@ log "conky card: now-playing + calendar (eww is AUR-only; conky via XWayland)"
 install -d "$R/root/.config/conky"
 install -D -m644 "$ROOT_DIR/scripts/gui/assets/album-espresso.png"   "$R/usr/share/cafe/album-espresso.png"
 install -D -m644 "$ROOT_DIR/scripts/gui/assets/album-hackerchic.png" "$R/usr/share/cafe/album-hackerchic.png"
+install -D -m644 "$ROOT_DIR/scripts/gui/assets/album-cypher.png"     "$R/usr/share/cafe/album-cypher.png"
 # Fake now-playing progress (loops a 3:04 track) — gives the card life.
 cat > "$R/usr/bin/cafe-nowplaying" <<'EOF'
 #!/bin/sh
@@ -594,6 +655,7 @@ EOT
 }
 conky_card conky-espresso.conf   album-espresso.png   "Espresso Morning" "Lo-Fi Roast"       f0c88c e8d6bc cba06a '#d2140d08'
 conky_card conky-hackerchic.conf album-hackerchic.png "Night Transit"    "Subterranean Blue" 9fe8ff cfe6ee 7fd4e8 '#d2080c12'
+conky_card conky-cypher.conf     album-cypher.png     "Netrunner Beats"  "Cyber Lounge Radio" 00e5ff cfeffb ff5fc8 '#d606090d'
 ln -sf conky-espresso.conf "$R/root/.config/conky/conky.conf"
 
 log "cafe-vpn-status (waybar module foundation — Tor/I2P/Proton/OpenVPN later)"
@@ -623,6 +685,7 @@ cat > "$R/usr/bin/cafe-host" <<'EOF'
 # active theme (read from the waybar style.css symlink).
 case "$(readlink "$HOME/.config/waybar/style.css" 2>/dev/null)" in
   *hackerchic*) echo " hacker-chic" ;;
+  *cypher*)     echo " cypher-os" ;;
   *)            echo " espresso-os" ;;
 esac
 EOF
@@ -646,12 +709,27 @@ $1        \_____________/
 $1         `-----------'
 $2            café OS
 EOT
-mk_ff() {  # $1=file  $2=color1(SGR)  $3=color2(SGR)
+# Cypher uses a netrunner skull-in-cup instead ($1 = line art, $2 = accents).
+cat > "$R/root/.config/fastfetch/skull.txt" <<'EOT'
+$2        )   )   )
+$1     ._______________.
+$1     |   $2.-=======-.$1   |
+$1     |  $2/  $1_$2 .---. $1_$2  \\$1  |
+$1     | $2|  $1(o)$2 . $1(o)$2  | $1 |
+$1     | $2|    $1.-.$2    | $1 |
+$1     |  $2\\  $1'-'-'$2  /$1  |
+$1     |   $2'-vvvvv-'$1   |
+$1     |__$2|||||||||$1__|
+$1      \\_____________/
+$2       cypher // net
+EOT
+mk_ff() {  # $1=file  $2=color1(SGR)  $3=color2(SGR)  $4=logo file (default cup.txt)
+  src="${4:-cup.txt}"
   cat > "$R/root/.config/fastfetch/$1" <<EOT
 {
   "logo": {
     "type": "file",
-    "source": "/root/.config/fastfetch/cup.txt",
+    "source": "/root/.config/fastfetch/$src",
     "color": { "1": "$2", "2": "$3" },
     "padding": { "top": 1, "right": 4 }
   },
@@ -665,8 +743,29 @@ EOT
 }
 mk_ff config-espresso.jsonc   "38;2;203;160;106" "38;2;232;184;120"
 mk_ff config-hackerchic.jsonc "38;2;64;224;208"  "38;2;130;240;255"
+mk_ff config-cypher.jsonc     "38;2;0;229;255"   "38;2;255;47;185"  skull.txt
 # Active fetch theme (default Espresso); cafe-theme repoints this symlink.
 ln -sf config-espresso.jsonc "$R/root/.config/fastfetch/config.jsonc"
+
+log "neovim: themed editor (inherits foot's palette -> matches every theme)"
+install -d "$R/root/.config/nvim"
+cat > "$R/root/.config/nvim/init.vim" <<'EOF'
+" Café OS neovim. notermguicolors => nvim renders with foot's 16 ANSI colors,
+" so the editor automatically matches whatever theme cafe-theme is running.
+set notermguicolors
+syntax on
+set background=dark
+colorscheme default
+set number
+set cursorline
+set tabstop=4 shiftwidth=4 expandtab
+set mouse=a
+set laststatus=2
+set showtabline=0
+set signcolumn=no
+set fillchars=eob:\
+set statusline=\ %f\ %m%r%=\ %y\ \ %l:%c\
+EOF
 
 log "interactive shell greeting: fastfetch"
 cat > "$R/root/.bashrc" <<'EOF'

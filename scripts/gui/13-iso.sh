@@ -20,6 +20,11 @@ case "$SPLASH" in
     C_SEL="#ff06090f #ff40e0d0"; C_UNSEL="#ffd6f2f7 #00000000"
     C_HOT="#ff82f0ff #00000000"; C_HOTSEL="#ff06090f #ff82f0ff"
     C_TMO="#c0d6f2f7 #00000000" ;;
+  cypher)
+    SPLASH_SRC="$ASSETS/boot-splash-cypher.png"
+    C_SEL="#ff06090d #ff00e5ff"; C_UNSEL="#ffcfeffb #00000000"
+    C_HOT="#ffff5fc8 #00000000"; C_HOTSEL="#ff06090d #ffff5fc8"
+    C_TMO="#c0cfeffb #00000000" ;;
   *)
     SPLASH="espresso"; SPLASH_SRC="$ASSETS/boot-splash.png"
     C_SEL="#ff120d08 #ffcc8844"; C_UNSEL="#ffe8d6bc #00000000"
@@ -113,11 +118,11 @@ MENU COLOR scrollbar   30;44     #00000000 #00000000 std
 MENU COLOR timeout     37;40     $C_TMO std
 MENU COLOR timeout_msg 37;40     $C_TMO std
 
-# Two entries in the open lower third — pick your vibe at boot.
-MENU VSHIFT 23
-MENU ROWS 2
+# Three entries in the open lower third — pick your vibe at boot.
+MENU VSHIFT 21
+MENU ROWS 3
 MENU MARGIN 8
-MENU TIMEOUTROW 28
+MENU TIMEOUTROW 29
 
 LABEL espresso
   MENU LABEL Start cafe OS  -  ^Espresso Lyfe
@@ -128,6 +133,11 @@ LABEL hackerchic
   MENU LABEL Start cafe OS  -  ^Hacker Chic
   KERNEL /boot/vmlinuz
   APPEND initrd=/boot/initramfs.img loglevel=4 cafe.theme=hackerchic
+
+LABEL cypher
+  MENU LABEL Start cafe OS  -  ^Cypher Neon-Lounge
+  KERNEL /boot/vmlinuz
+  APPEND initrd=/boot/initramfs.img loglevel=4 cafe.theme=cypher
 EOF
 
 log "writing hybrid ISO (BIOS)"
