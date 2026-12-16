@@ -122,19 +122,19 @@ hl.config({
 hl.window_rule({            -- cava spectrum (foot --app-id=cafe-cava)
     name  = "cafe-cava",
     match = { class = "cafe-cava" },
-    float = true, size = "620 240", move = "1% 70%",
+    float = true, size = "600 230", move = "1% 71%",
     no_border = true, no_anim = true, pin = true, no_focus = true,
 })
 hl.window_rule({            -- conky now-playing + calendar card (XWayland)
     name  = "cafe-conky",
     match = { class = "cafe-conky" },
-    float = true, size = "520 180", move = "68% 52%",
+    float = true, size = "520 170", move = "63% 42%",
     no_border = true, no_anim = true, pin = true, no_focus = true,
 })
-hl.window_rule({            -- btop system monitor (foot --app-id=cafe-btop)
+hl.window_rule({            -- btop system monitor (compact foot, cafe-btop)
     name  = "cafe-btop",
     match = { class = "cafe-btop" },
-    float = true, size = "520 272", move = "68% 73%",
+    float = true, size = "640 380", move = "63% 58%",
     no_border = true, no_anim = true, pin = true, no_focus = true,
 })
 
@@ -150,7 +150,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("cafe-boot-theme")
     hl.exec_cmd("sh -c 'cafe-cava-feed &'")
     hl.exec_cmd("foot --app-id=cafe-cava -e cava")
-    hl.exec_cmd("foot --app-id=cafe-btop -e btop")
+    hl.exec_cmd("foot -c /root/.config/foot/btop.ini --app-id=cafe-btop -e btop")
     hl.exec_cmd("sh -c 'sleep 1; conky -c /root/.config/conky/conky.conf'")
     -- i3-style two-pane layout: shell terminal (left) tiled beside the neovim
     -- editor (right), matching the mockups. dwindle tiles them side by side.
@@ -382,7 +382,7 @@ pkill -x conky >/dev/null 2>&1 || true
 ( sleep 0.4; conky -c "$cfg/conky/conky.conf" >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
 # Restart the btop panel so it recolors to the new theme.
 pkill -x btop >/dev/null 2>&1 || true
-( sleep 0.4; foot --app-id=cafe-btop -e btop >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
+( sleep 0.4; foot -c "$cfg/foot/btop.ini" --app-id=cafe-btop -e btop >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
 echo "cafe-theme: $theme"
 EOF
 chmod +x "$R/usr/bin/cafe-theme"
@@ -690,6 +690,16 @@ ln -sf conky-espresso.conf "$R/root/.config/conky/conky.conf"
 
 log "btop system monitor: per-core CPU panel (themed, floating), mockup's cluster"
 install -d "$R/root/.config/btop/themes"
+# btop needs an 80x24 character grid; the default foot profile (size 12,
+# line-height 17) is too coarse for a compact panel. Give btop its own foot
+# profile: smaller font + tight line-height + small pad, themed colors reused.
+cat > "$R/root/.config/foot/btop.ini" <<'EOF'
+font=monospace:size=8
+line-height=13
+pad=6x6
+box-drawings-uses-font-glyphs=no
+include=/root/.config/foot/colors.ini
+EOF
 cat > "$R/root/.config/btop/btop.conf" <<'EOF'
 color_theme = "cafe-active"
 theme_background = False
