@@ -129,6 +129,19 @@ hl.window_rule({
     no_focus  = true,
 })
 
+-- The conky now-playing + calendar card (XWayland), pinned bottom-right.
+hl.window_rule({
+    name  = "cafe-conky",
+    match = { class = "cafe-conky" },
+    float     = true,
+    size      = "560 180",
+    move      = "monitor_w-584 monitor_h-208",
+    no_border = true,
+    no_anim   = true,
+    pin       = true,
+    no_focus  = true,
+})
+
 -- Keybinds (only exec_cmd + window.close are used — both guaranteed valid).
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + Q",      hl.dsp.exec_cmd("foot"))
@@ -141,6 +154,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("cafe-boot-theme")
     hl.exec_cmd("sh -c 'cafe-cava-feed &'")
     hl.exec_cmd("foot --app-id=cafe-cava -e cava")
+    hl.exec_cmd("sh -c 'sleep 1; conky -c /root/.config/conky/conky.conf'")
     hl.exec_cmd("foot")
 end)
 EOF
@@ -276,6 +290,7 @@ ln -sf "config-$theme.jsonc" "$cfg/fastfetch/config.jsonc"   2>/dev/null || true
 ln -sf "gtk-$theme.css"      "$cfg/gtk-3.0/gtk.css"          2>/dev/null || true
 ln -sf "gtk-$theme.css"      "$cfg/gtk-4.0/gtk.css"          2>/dev/null || true
 ln -sf "config-$theme"       "$cfg/cava/config"              2>/dev/null || true
+ln -sf "conky-$theme.conf"   "$cfg/conky/conky.conf"         2>/dev/null || true
 swaybg -m fill -i "$wall" >/dev/null 2>&1 &
 waybar >/dev/null 2>&1 &
 # The border + cursor need Hyprland's IPC up; retry briefly.
@@ -312,6 +327,7 @@ ln -sf "config-$theme.jsonc"  "$cfg/fastfetch/config.jsonc" 2>/dev/null || true
 ln -sf "gtk-$theme.css"       "$cfg/gtk-3.0/gtk.css"        2>/dev/null || true
 ln -sf "gtk-$theme.css"       "$cfg/gtk-4.0/gtk.css"        2>/dev/null || true
 ln -sf "config-$theme"        "$cfg/cava/config"            2>/dev/null || true
+ln -sf "conky-$theme.conf"    "$cfg/conky/conky.conf"       2>/dev/null || true
 # Swap the wallpaper: kill swaybg and relaunch it on the new image. swaybg has
 # no IPC — this restart is the reliable way and works under software GL.
 pkill swaybg >/dev/null 2>&1 || true
@@ -327,6 +343,9 @@ pkill waybar >/dev/null 2>&1 || true
 # Restart the cava panel so the bars recolor to the new theme.
 pkill cava >/dev/null 2>&1 || true
 ( sleep 0.4; foot --app-id=cafe-cava -e cava >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
+# Restart the conky card so it recolors to the new theme.
+pkill -x conky >/dev/null 2>&1 || true
+( sleep 0.4; conky -c "$cfg/conky/conky.conf" >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
 echo "cafe-theme: $theme"
 EOF
 chmod +x "$R/usr/bin/cafe-theme"
@@ -525,6 +544,57 @@ F=/tmp/cafe-cava.fifo
 while :; do cat /usr/share/cafe/cava-demo.raw > "$F" 2>/dev/null || sleep 0.2; done
 EOF
 chmod +x "$R/usr/bin/cafe-cava-feed"
+
+log "conky card: now-playing + calendar (eww is AUR-only; conky via XWayland)"
+install -d "$R/root/.config/conky"
+install -D -m644 "$ROOT_DIR/scripts/gui/assets/album-espresso.png"   "$R/usr/share/cafe/album-espresso.png"
+install -D -m644 "$ROOT_DIR/scripts/gui/assets/album-hackerchic.png" "$R/usr/share/cafe/album-hackerchic.png"
+# Fake now-playing progress (loops a 3:04 track) — gives the card life.
+cat > "$R/usr/bin/cafe-nowplaying" <<'EOF'
+#!/bin/sh
+total=184
+e=$(( $(date +%s) % total ))
+case "$1" in
+  bar)  echo $(( e * 100 / total )) ;;
+  time) printf '%d:%02d / 3:04\n' $((e/60)) $((e%60)) ;;
+esac
+EOF
+chmod +x "$R/usr/bin/cafe-nowplaying"
+
+# Two themed conky cards (now-playing + month calendar), bottom-right.
+conky_card() {  # $1=file $2=album $3=title $4=sub $5=accent $6=fg $7=dim $8=argb
+  cat > "$R/root/.config/conky/$1" <<EOT
+conky.config = {
+    alignment = 'bottom_right',
+    gap_x = 20, gap_y = 20,
+    minimum_width = 540, minimum_height = 170,
+    maximum_width = 540,
+    own_window = true,
+    own_window_type = 'normal',
+    own_window_class = 'cafe-conky',
+    own_window_title = 'cafe-conky',
+    own_window_color = '$8',
+    own_window_hints = 'undecorated,below,sticky,skip_taskbar,skip_pager',
+    double_buffer = true,
+    draw_borders = false,
+    border_inner_margin = 18,
+    default_color = '$6',
+    font = 'DejaVu Sans Mono:size=10',
+    update_interval = 1.0,
+}
+conky.text = [==[
+\${image /usr/share/cafe/$2 -p 6,6 -s 150x150}
+\${goto 172}\${voffset 12}\${color $5}\${font DejaVu Sans:bold:size=13}$3\${font}
+\${goto 172}\${color $7}$4
+\${goto 172}\${voffset 16}\${color $5}\${execbar 1 cafe-nowplaying bar}
+\${goto 172}\${voffset 4}\${color $7}\${font DejaVu Sans Mono:size=9}\${exec cafe-nowplaying time}\${font}
+\${goto 330}\${voffset -70}\${color $7}\${font DejaVu Sans Mono:size=9}\${exec cal | sed 's/^/   /'}\${font}
+]==]
+EOT
+}
+conky_card conky-espresso.conf   album-espresso.png   "Espresso Morning" "Lo-Fi Roast"       f0c88c e8d6bc cba06a '#d2140d08'
+conky_card conky-hackerchic.conf album-hackerchic.png "Night Transit"    "Subterranean Blue" 9fe8ff cfe6ee 7fd4e8 '#d2080c12'
+ln -sf conky-espresso.conf "$R/root/.config/conky/conky.conf"
 
 log "cafe-vpn-status (waybar module foundation — Tor/I2P/Proton/OpenVPN later)"
 cat > "$R/usr/bin/cafe-vpn-status" <<'EOF'

@@ -47,7 +47,10 @@ THEMES="gnome-themes-extra adwaita-icon-theme ttf-nerd-fonts-symbols-mono"
 # Visualizer: cava spectrum bars. We feed it an original demo loop over a FIFO
 # (always animated, silent, no audio backend needed), so no pipewire required.
 AUDIO="cava"
-PKGS="$BASE $TERMS $EDITORS $DEVTOOLS $THEMES $AUDIO"
+# Desktop widgets: conky draws the now-playing + calendar card (via XWayland);
+# eww is AUR-only, so conky is the official-repo substitute.
+WIDGETS="conky"
+PKGS="$BASE $TERMS $EDITORS $DEVTOOLS $THEMES $AUDIO $WIDGETS"
 
 log "pacstrap -> $GUI_ROOT"
 mkdir -p "$GUI_ROOT"
