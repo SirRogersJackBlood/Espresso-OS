@@ -119,23 +119,8 @@ hl.config({
     dwindle = { force_split = 2, preserve_split = true },
 })
 
--- Floating, pinned, borderless panels (percent positions so they land right at
--- any resolution), like the Gemini mockup: visualizer lower-left, the music
--- card + system monitor clustered lower-right.
--- All sizes are PERCENTAGES of the monitor, so the panels scale to any
--- resolution (and btop always clears its 80x24 minimum with the compact font).
-hl.window_rule({            -- cava spectrum (foot --app-id=cafe-cava)
-    name  = "cafe-cava",
-    match = { class = "cafe-cava" },
-    float = true, size = "46% 26%", move = "2% 71%",
-    no_border = true, no_anim = true, pin = true, no_focus = true,
-})
-hl.window_rule({            -- btop system monitor (compact foot, cafe-btop)
-    name  = "cafe-btop",
-    match = { class = "cafe-btop" },
-    float = true, size = "46% 40%", move = "52% 57%",
-    no_border = true, no_anim = true, pin = true, no_focus = true,
-})
+-- cava + btop are TILED (see cafe-layout) so they always fit and scale with the
+-- resolution; only the fixed-size conky card still floats (toggled by SUPER+N).
 hl.window_rule({            -- conky now-playing card (toggle: SUPER+N)
     name  = "cafe-conky",
     match = { class = "cafe-conky" },
@@ -148,19 +133,16 @@ hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + Q",      hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + C",      hl.dsp.window.close())
 hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd("cafe-card"))   -- toggle now-playing card
+hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("foot -e nvim")) -- editor on demand
 hl.bind(mainMod .. " + M",      hl.dsp.exec_cmd("hyprctl dispatch exit"))
 
--- Autostart. Base layer: the shell (fetch) tiled LEFT, the neovim editor tiled
--- RIGHT (force_split=2). Over the lower corners float two percentage-sized
--- panels that scale to any resolution: cava visualizer (lower-left) and the
--- btop system monitor (lower-right). The now-playing card is SUPER+N.
+-- Autostart: theme + the demo-loop feeder, then build the tiled desktop
+-- (btop + cava tiled on the left, a terminal on the right). The now-playing
+-- card is SUPER+N; open an editor yourself with SUPER+E.
 hl.on("hyprland.start", function()
     hl.exec_cmd("cafe-boot-theme")
     hl.exec_cmd("sh -c 'cafe-cava-feed &'")
-    hl.exec_cmd("foot")
-    hl.exec_cmd("foot -e nvim /root/.config/hypr/hyprland.lua")
-    hl.exec_cmd("foot --app-id=cafe-cava -e cava")
-    hl.exec_cmd("foot -c /root/.config/foot/btop.ini --app-id=cafe-btop -e btop")
+    hl.exec_cmd("sh -c 'cafe-layout &'")
 end)
 EOF
 rm -f "$R/root/.config/hypr/hyprland.conf"
@@ -661,6 +643,28 @@ else
 fi
 EOF
 chmod +x "$R/usr/bin/cafe-card"
+
+# Deterministic TILED desktop (reliable + responsive — no fragile float moves):
+#   left column : btop monitor (top) + cava visualizer (bottom)
+#   right pane  : terminal with the café fetch greeting
+cat > "$R/usr/bin/cafe-layout" <<'EOF'
+#!/bin/sh
+cfg="$HOME/.config"
+# Wait for Hyprland IPC.
+t=0; while [ "$t" -lt 40 ]; do hyprctl version >/dev/null 2>&1 && break; t=$((t+1)); sleep 0.25; done
+# 1) btop fills the screen, 2) terminal splits it off to the right (force_split=2
+# keeps btop on the LEFT), 3) cava tiles under btop in the left column.
+foot -c "$cfg/foot/btop.ini" --app-id=cafe-btop -e btop >/dev/null 2>&1 &
+sleep 1.4
+foot --app-id=cafe-term >/dev/null 2>&1 &
+sleep 1.4
+hyprctl dispatch movefocus l >/dev/null 2>&1
+sleep 0.4
+foot --app-id=cafe-cava -e cava >/dev/null 2>&1 &
+sleep 1.2
+hyprctl dispatch movefocus r >/dev/null 2>&1
+EOF
+chmod +x "$R/usr/bin/cafe-layout"
 
 log "conky card: now-playing + calendar (eww is AUR-only; conky via XWayland)"
 install -d "$R/root/.config/conky"
