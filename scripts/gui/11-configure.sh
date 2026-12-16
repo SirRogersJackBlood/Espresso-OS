@@ -86,9 +86,10 @@ install -d "$R/root/.config/hypr"
 # error can never stop the compositor from starting. foot is our terminal.
 cat > "$R/root/.config/hypr/hyprland.lua" <<'EOF'
 -- Café OS — first-boot Hyprland config (amber coffee accents).
--- Pin a small 16:9 default (VirtualBox's "preferred" mode is often oddly
--- large/shaped). Change with: hyprctl keyword monitor ,1280x720,auto,1
-hl.monitor({ output = "", mode = "1280x720", position = "auto", scale = 1 })
+-- Pin 1080p so it fills a standard host window and the fonts read at a
+-- comfortable size. If your host is a different size, change it live with:
+--   hyprctl keyword monitor ,1920x1080,auto,1   (or ,1280x720,auto,1)
+hl.monitor({ output = "", mode = "1920x1080", position = "auto", scale = 1 })
 
 local mainMod = "SUPER"
 
@@ -115,31 +116,26 @@ hl.config({
     debug = { suppress_errors = true },
 })
 
--- Float the cava visualizer as a pinned, borderless panel in the lower-left,
--- like the Gemini mockup. foot is launched with --app-id=cafe-cava.
-hl.window_rule({
+-- Floating, pinned, borderless panels (percent positions so they land right at
+-- any resolution), like the Gemini mockup: visualizer lower-left, the music
+-- card + system monitor clustered lower-right.
+hl.window_rule({            -- cava spectrum (foot --app-id=cafe-cava)
     name  = "cafe-cava",
     match = { class = "cafe-cava" },
-    float     = true,
-    size      = "560 240",
-    move      = "24 monitor_h-288",
-    no_border = true,
-    no_anim   = true,
-    pin       = true,
-    no_focus  = true,
+    float = true, size = "620 240", move = "1% 70%",
+    no_border = true, no_anim = true, pin = true, no_focus = true,
 })
-
--- The conky now-playing + calendar card (XWayland), pinned bottom-right.
-hl.window_rule({
+hl.window_rule({            -- conky now-playing + calendar card (XWayland)
     name  = "cafe-conky",
     match = { class = "cafe-conky" },
-    float     = true,
-    size      = "560 180",
-    move      = "monitor_w-584 monitor_h-208",
-    no_border = true,
-    no_anim   = true,
-    pin       = true,
-    no_focus  = true,
+    float = true, size = "520 180", move = "68% 52%",
+    no_border = true, no_anim = true, pin = true, no_focus = true,
+})
+hl.window_rule({            -- btop system monitor (foot --app-id=cafe-btop)
+    name  = "cafe-btop",
+    match = { class = "cafe-btop" },
+    float = true, size = "520 272", move = "68% 73%",
+    no_border = true, no_anim = true, pin = true, no_focus = true,
 })
 
 -- Keybinds (only exec_cmd + window.close are used — both guaranteed valid).
@@ -154,6 +150,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("cafe-boot-theme")
     hl.exec_cmd("sh -c 'cafe-cava-feed &'")
     hl.exec_cmd("foot --app-id=cafe-cava -e cava")
+    hl.exec_cmd("foot --app-id=cafe-btop -e btop")
     hl.exec_cmd("sh -c 'sleep 1; conky -c /root/.config/conky/conky.conf'")
     -- i3-style two-pane layout: shell terminal (left) tiled beside the neovim
     -- editor (right), matching the mockups. dwindle tiles them side by side.
@@ -307,9 +304,9 @@ done
 case "$theme" in espresso|hackerchic|cypher) ;; *) theme=espresso ;; esac
 cfg="$HOME/.config"
 case "$theme" in
-  espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ff)" ;;
-  hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ff)" ;;
-  cypher)     wall=/usr/share/backgrounds/cypher-wall.png;     border="rgba(00e5ffff)" ;;
+  espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ff)"; inactive="rgba(3a2a1aff)" ;;
+  hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ff)"; inactive="rgba(10302aff)" ;;
+  cypher)     wall=/usr/share/backgrounds/cypher-wall.png;     border="rgba(00e5ffff)"; inactive="rgba(0a2630ff)" ;;
 esac
 ln -sf "style-$theme.css"    "$cfg/waybar/style.css"         2>/dev/null || true
 ln -sf "colors-$theme.ini"   "$cfg/foot/colors.ini"          2>/dev/null || true
@@ -318,14 +315,21 @@ ln -sf "gtk-$theme.css"      "$cfg/gtk-3.0/gtk.css"          2>/dev/null || true
 ln -sf "gtk-$theme.css"      "$cfg/gtk-4.0/gtk.css"          2>/dev/null || true
 ln -sf "config-$theme"       "$cfg/cava/config"              2>/dev/null || true
 ln -sf "conky-$theme.conf"   "$cfg/conky/conky.conf"         2>/dev/null || true
+ln -sf "cafe-$theme.theme"    "$cfg/btop/themes/cafe-active.theme" 2>/dev/null || true
 swaybg -m fill -i "$wall" >/dev/null 2>&1 &
 waybar >/dev/null 2>&1 &
-# The border + cursor need Hyprland's IPC up; retry briefly.
-( for i in 1 2 3 4 5; do
-    hyprctl keyword general:col.active_border "$border" >/dev/null 2>&1 && break
-    sleep 0.5
-  done
-  hyprctl setcursor Adwaita 24 >/dev/null 2>&1 || true ) &
+# The border + cursor need Hyprland's IPC up. Wait for it (software-GL boots
+# are slow), THEN set both borders — otherwise the theme border never applies.
+( t=0
+  while [ "$t" -lt 40 ]; do
+    if hyprctl version >/dev/null 2>&1; then
+      hyprctl keyword general:col.active_border   "$border"   >/dev/null 2>&1
+      hyprctl keyword general:col.inactive_border "$inactive" >/dev/null 2>&1
+      hyprctl setcursor Adwaita 24 >/dev/null 2>&1 || true
+      break
+    fi
+    t=$((t + 1)); sleep 0.25
+  done ) &
 EOF
 chmod +x "$R/usr/bin/cafe-boot-theme"
 
@@ -342,9 +346,9 @@ theme="${1:-espresso}"
 case "$theme" in amber) theme=espresso ;; blue) theme=hackerchic ;; neon) theme=cypher ;; esac
 cfg="$HOME/.config"
 case "$theme" in
-  espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ff)" ;;
-  hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ff)" ;;
-  cypher)     wall=/usr/share/backgrounds/cypher-wall.png;     border="rgba(00e5ffff)" ;;
+  espresso)   wall=/usr/share/backgrounds/espresso-wall.png;   border="rgba(cc8844ff)"; inactive="rgba(3a2a1aff)" ;;
+  hackerchic) wall=/usr/share/backgrounds/hackerchic-wall.png; border="rgba(40e0d0ff)"; inactive="rgba(10302aff)" ;;
+  cypher)     wall=/usr/share/backgrounds/cypher-wall.png;     border="rgba(00e5ffff)"; inactive="rgba(0a2630ff)" ;;
   *) echo "usage: cafe-theme [espresso|hackerchic|cypher]"; exit 1 ;;
 esac
 ln -sf "style-$theme.css" "$cfg/waybar/style.css"
@@ -356,6 +360,7 @@ ln -sf "gtk-$theme.css"       "$cfg/gtk-3.0/gtk.css"        2>/dev/null || true
 ln -sf "gtk-$theme.css"       "$cfg/gtk-4.0/gtk.css"        2>/dev/null || true
 ln -sf "config-$theme"        "$cfg/cava/config"            2>/dev/null || true
 ln -sf "conky-$theme.conf"    "$cfg/conky/conky.conf"       2>/dev/null || true
+ln -sf "cafe-$theme.theme"     "$cfg/btop/themes/cafe-active.theme" 2>/dev/null || true
 # Swap the wallpaper: kill swaybg and relaunch it on the new image. swaybg has
 # no IPC — this restart is the reliable way and works under software GL.
 pkill swaybg >/dev/null 2>&1 || true
@@ -363,7 +368,8 @@ sleep 0.2
 swaybg -m fill -i "$wall" >/dev/null 2>&1 &
 # Window border follows the theme (live).
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-    hyprctl keyword general:col.active_border "$border" >/dev/null 2>&1 || true
+    hyprctl keyword general:col.active_border   "$border"   >/dev/null 2>&1 || true
+    hyprctl keyword general:col.inactive_border "$inactive" >/dev/null 2>&1 || true
 fi
 # Restart the bar so it picks up the repointed style.css.
 pkill waybar >/dev/null 2>&1 || true
@@ -374,6 +380,9 @@ pkill cava >/dev/null 2>&1 || true
 # Restart the conky card so it recolors to the new theme.
 pkill -x conky >/dev/null 2>&1 || true
 ( sleep 0.4; conky -c "$cfg/conky/conky.conf" >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
+# Restart the btop panel so it recolors to the new theme.
+pkill -x btop >/dev/null 2>&1 || true
+( sleep 0.4; foot --app-id=cafe-btop -e btop >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
 echo "cafe-theme: $theme"
 EOF
 chmod +x "$R/usr/bin/cafe-theme"
@@ -605,6 +614,27 @@ while :; do cat /usr/share/cafe/cava-demo.raw > "$F" 2>/dev/null || sleep 0.2; d
 EOF
 chmod +x "$R/usr/bin/cafe-cava-feed"
 
+# Optional AUDIBLE mode: play the same demo loop out loud via ALSA (needs the
+# VM's audio enabled). Default is silent — run `cafe-audio on` to hear it. The
+# visualizer reads the same loop, so the bars roughly track what you hear.
+cat > "$R/usr/bin/cafe-audio" <<'EOF'
+#!/bin/sh
+# cafe-audio [on|off] — toggle audible playback of the café demo loop (ALSA).
+RAW=/usr/share/cafe/cava-demo.raw
+case "${1:-}" in
+  on)
+    pkill -f 'aplay.*cava-demo' 2>/dev/null
+    if ! command -v aplay >/dev/null 2>&1; then echo "cafe-audio: aplay not found"; exit 1; fi
+    ( while :; do aplay -q -f S16_LE -r 44100 -c 2 "$RAW" >/dev/null 2>&1 || sleep 0.5; done ) &
+    echo "cafe-audio: on (if silent, enable Audio in the VM settings)" ;;
+  off)
+    pkill -f 'aplay.*cava-demo' 2>/dev/null
+    echo "cafe-audio: off" ;;
+  *) echo "usage: cafe-audio [on|off]" ;;
+esac
+EOF
+chmod +x "$R/usr/bin/cafe-audio"
+
 log "conky card: now-playing + calendar (eww is AUR-only; conky via XWayland)"
 install -d "$R/root/.config/conky"
 install -D -m644 "$ROOT_DIR/scripts/gui/assets/album-espresso.png"   "$R/usr/share/cafe/album-espresso.png"
@@ -635,7 +665,7 @@ conky.config = {
     own_window_class = 'cafe-conky',
     own_window_title = 'cafe-conky',
     own_window_color = '$8',
-    own_window_hints = 'undecorated,below,sticky,skip_taskbar,skip_pager',
+    own_window_hints = 'undecorated,sticky,skip_taskbar,skip_pager',
     double_buffer = true,
     draw_borders = false,
     border_inner_margin = 18,
@@ -657,6 +687,72 @@ conky_card conky-espresso.conf   album-espresso.png   "Espresso Morning" "Lo-Fi 
 conky_card conky-hackerchic.conf album-hackerchic.png "Night Transit"    "Subterranean Blue" 9fe8ff cfe6ee 7fd4e8 '#d2080c12'
 conky_card conky-cypher.conf     album-cypher.png     "Netrunner Beats"  "Cyber Lounge Radio" 00e5ff cfeffb ff5fc8 '#d606090d'
 ln -sf conky-espresso.conf "$R/root/.config/conky/conky.conf"
+
+log "btop system monitor: per-core CPU panel (themed, floating), mockup's cluster"
+install -d "$R/root/.config/btop/themes"
+cat > "$R/root/.config/btop/btop.conf" <<'EOF'
+color_theme = "cafe-active"
+theme_background = False
+truecolor = True
+vim_keys = False
+rounded_corners = True
+graph_symbol = "braille"
+update_ms = 1500
+proc_tree = False
+proc_mem_bytes = True
+show_battery = False
+show_uptime = True
+show_coretemp = False
+clock_format = ""
+EOF
+# $1 file  $2 fg  $3 accent  $4 grad-lo  $5 grad-mid  $6 grad-hi
+btop_theme() {
+  cat > "$R/root/.config/btop/themes/$1.theme" <<EOT
+theme[main_bg]=""
+theme[main_fg]="$2"
+theme[title]="$3"
+theme[hi_fg]="$3"
+theme[selected_bg]="$4"
+theme[selected_fg]="$2"
+theme[inactive_fg]="#50606a"
+theme[graph_text]="$2"
+theme[meter_bg]="#1a2630"
+theme[proc_misc]="$3"
+theme[cpu_box]="$3"
+theme[mem_box]="$5"
+theme[net_box]="$4"
+theme[proc_box]="$4"
+theme[div_line]="$3"
+theme[temp_start]="$4"
+theme[temp_mid]="$5"
+theme[temp_end]="$6"
+theme[cpu_start]="$4"
+theme[cpu_mid]="$5"
+theme[cpu_end]="$6"
+theme[free_start]="$4"
+theme[free_mid]="$5"
+theme[free_end]="$6"
+theme[cached_start]="$4"
+theme[cached_mid]="$5"
+theme[cached_end]="$6"
+theme[available_start]="$4"
+theme[available_mid]="$5"
+theme[available_end]="$6"
+theme[used_start]="$4"
+theme[used_mid]="$5"
+theme[used_end]="$6"
+theme[download_start]="$4"
+theme[download_mid]="$5"
+theme[download_end]="$6"
+theme[upload_start]="$4"
+theme[upload_mid]="$5"
+theme[upload_end]="$6"
+EOT
+}
+btop_theme cafe-espresso   "#dcc9ad" "#e0a868" "#8a5a24" "#c98f4e" "#f0c88c"
+btop_theme cafe-hackerchic "#cfe6ee" "#40e0d0" "#1766a0" "#2e9fd0" "#82f0ff"
+btop_theme cafe-cypher     "#cfeffb" "#00e5ff" "#00a8ff" "#b84fe0" "#ff2fb9"
+ln -sf cafe-espresso.theme "$R/root/.config/btop/themes/cafe-active.theme"
 
 log "cafe-vpn-status (waybar module foundation — Tor/I2P/Proton/OpenVPN later)"
 cat > "$R/usr/bin/cafe-vpn-status" <<'EOF'
@@ -710,18 +806,17 @@ $1         `-----------'
 $2            café OS
 EOT
 # Cypher uses a netrunner skull-in-cup instead ($1 = line art, $2 = accents).
+# NOTE: single backslashes — fastfetch file logos treat the text literally.
 cat > "$R/root/.config/fastfetch/skull.txt" <<'EOT'
-$2        )   )   )
-$1     ._______________.
-$1     |   $2.-=======-.$1   |
-$1     |  $2/  $1_$2 .---. $1_$2  \\$1  |
-$1     | $2|  $1(o)$2 . $1(o)$2  | $1 |
-$1     | $2|    $1.-.$2    | $1 |
-$1     |  $2\\  $1'-'-'$2  /$1  |
-$1     |   $2'-vvvvv-'$1   |
-$1     |__$2|||||||||$1__|
-$1      \\_____________/
-$2       cypher // net
+$2       )   )   )
+$1     .-=========-.
+$1    /  $2.-.$1 _ $2.-.$1  \
+$1   |  $2( o )$1 $2( o )$1 |
+$1   |      $2'='$1     |
+$1    \   $2-vvv-$1   /
+$1     '-._____.-'
+$1      |_|_|_|_|
+$2      cypher//net
 EOT
 mk_ff() {  # $1=file  $2=color1(SGR)  $3=color2(SGR)  $4=logo file (default cup.txt)
   src="${4:-cup.txt}"

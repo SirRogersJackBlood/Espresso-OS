@@ -44,12 +44,14 @@ DEVTOOLS="gcc nasm gdb make binutils"
 # GUI theming: Adwaita-dark GTK theme (gnome-themes-extra) so geany + dialogs
 # go dark, Adwaita icon set + cursor theme (adwaita-icon-theme).
 THEMES="gnome-themes-extra adwaita-icon-theme ttf-nerd-fonts-symbols-mono"
-# Visualizer: cava spectrum bars. We feed it an original demo loop over a FIFO
-# (always animated, silent, no audio backend needed), so no pipewire required.
-AUDIO="cava"
+# Visualizer: cava spectrum bars (fed a demo loop over a FIFO, always animated).
+# alsa-utils (aplay) powers the optional `cafe-audio on` audible mode — no
+# pipewire, just ALSA straight to the VM's emulated sound card.
+AUDIO="cava alsa-utils"
 # Desktop widgets: conky draws the now-playing + calendar card (via XWayland);
-# eww is AUR-only, so conky is the official-repo substitute.
-WIDGETS="conky"
+# btop is the per-core system-monitor panel. eww is AUR-only, so conky is the
+# official-repo substitute for the card.
+WIDGETS="conky btop"
 PKGS="$BASE $TERMS $EDITORS $DEVTOOLS $THEMES $AUDIO $WIDGETS"
 
 log "pacstrap -> $GUI_ROOT"
