@@ -122,22 +122,24 @@ hl.config({
 -- Floating, pinned, borderless panels (percent positions so they land right at
 -- any resolution), like the Gemini mockup: visualizer lower-left, the music
 -- card + system monitor clustered lower-right.
+-- All sizes are PERCENTAGES of the monitor, so the panels scale to any
+-- resolution (and btop always clears its 80x24 minimum with the compact font).
 hl.window_rule({            -- cava spectrum (foot --app-id=cafe-cava)
     name  = "cafe-cava",
     match = { class = "cafe-cava" },
-    float = true, size = "600 230", move = "1% 71%",
-    no_border = true, no_anim = true, pin = true, no_focus = true,
-})
-hl.window_rule({            -- conky now-playing + calendar card (XWayland)
-    name  = "cafe-conky",
-    match = { class = "cafe-conky" },
-    float = true, size = "520 170", move = "63% 42%",
+    float = true, size = "46% 26%", move = "2% 71%",
     no_border = true, no_anim = true, pin = true, no_focus = true,
 })
 hl.window_rule({            -- btop system monitor (compact foot, cafe-btop)
     name  = "cafe-btop",
     match = { class = "cafe-btop" },
-    float = true, size = "640 380", move = "63% 58%",
+    float = true, size = "46% 40%", move = "52% 57%",
+    no_border = true, no_anim = true, pin = true, no_focus = true,
+})
+hl.window_rule({            -- conky now-playing card (toggle: SUPER+N)
+    name  = "cafe-conky",
+    match = { class = "cafe-conky" },
+    float = true, size = "520 180", move = "52% 36%",
     no_border = true, no_anim = true, pin = true, no_focus = true,
 })
 
@@ -145,20 +147,20 @@ hl.window_rule({            -- btop system monitor (compact foot, cafe-btop)
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + Q",      hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + C",      hl.dsp.window.close())
+hl.bind(mainMod .. " + N",      hl.dsp.exec_cmd("cafe-card"))   -- toggle now-playing card
 hl.bind(mainMod .. " + M",      hl.dsp.exec_cmd("hyprctl dispatch exit"))
 
--- Autostart: theme, the demo-loop feeder (drives the visualizer silently),
--- the cava panel, then a terminal.
+-- Autostart. Base layer: the shell (fetch) tiled LEFT, the neovim editor tiled
+-- RIGHT (force_split=2). Over the lower corners float two percentage-sized
+-- panels that scale to any resolution: cava visualizer (lower-left) and the
+-- btop system monitor (lower-right). The now-playing card is SUPER+N.
 hl.on("hyprland.start", function()
     hl.exec_cmd("cafe-boot-theme")
     hl.exec_cmd("sh -c 'cafe-cava-feed &'")
-    hl.exec_cmd("foot --app-id=cafe-cava -e cava")
-    hl.exec_cmd("foot -c /root/.config/foot/btop.ini --app-id=cafe-btop -e btop")
-    hl.exec_cmd("sh -c 'sleep 1; conky -c /root/.config/conky/conky.conf'")
-    -- i3-style two-pane layout: shell terminal (left) tiled beside the neovim
-    -- editor (right), matching the mockups. dwindle tiles them side by side.
     hl.exec_cmd("foot")
     hl.exec_cmd("foot -e nvim /root/.config/hypr/hyprland.lua")
+    hl.exec_cmd("foot --app-id=cafe-cava -e cava")
+    hl.exec_cmd("foot -c /root/.config/foot/btop.ini --app-id=cafe-btop -e btop")
 end)
 EOF
 rm -f "$R/root/.config/hypr/hyprland.conf"
@@ -388,9 +390,11 @@ pkill waybar >/dev/null 2>&1 || true
 # Restart the cava panel so the bars recolor to the new theme.
 pkill cava >/dev/null 2>&1 || true
 ( sleep 0.4; foot --app-id=cafe-cava -e cava >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
-# Restart the conky card so it recolors to the new theme.
-pkill -x conky >/dev/null 2>&1 || true
-( sleep 0.4; conky -c "$cfg/conky/conky.conf" >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
+# Restart the conky card only if it's currently showing (SUPER+N toggles it).
+if pgrep -x conky >/dev/null 2>&1; then
+    pkill -x conky >/dev/null 2>&1 || true
+    ( sleep 0.4; conky -c "$cfg/conky/conky.conf" >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
+fi
 # Restart the btop panel so it recolors to the new theme.
 pkill -x btop >/dev/null 2>&1 || true
 ( sleep 0.4; foot -c "$cfg/foot/btop.ini" --app-id=cafe-btop -e btop >/dev/null 2>&1 & ) >/dev/null 2>&1 || true
@@ -646,6 +650,18 @@ esac
 EOF
 chmod +x "$R/usr/bin/cafe-audio"
 
+# Toggle the conky now-playing card on/off (bound to SUPER+N). It's a fixed-size
+# XWayland card, so it floats as an overlay rather than joining the tiling.
+cat > "$R/usr/bin/cafe-card" <<'EOF'
+#!/bin/sh
+if pgrep -x conky >/dev/null 2>&1; then
+    pkill -x conky
+else
+    conky -c "$HOME/.config/conky/conky.conf" >/dev/null 2>&1 &
+fi
+EOF
+chmod +x "$R/usr/bin/cafe-card"
+
 log "conky card: now-playing + calendar (eww is AUR-only; conky via XWayland)"
 install -d "$R/root/.config/conky"
 install -D -m644 "$ROOT_DIR/scripts/gui/assets/album-espresso.png"   "$R/usr/share/cafe/album-espresso.png"
@@ -706,7 +722,6 @@ install -d "$R/root/.config/btop/themes"
 # profile: smaller font + tight line-height + small pad, themed colors reused.
 cat > "$R/root/.config/foot/btop.ini" <<'EOF'
 font=monospace:size=8
-line-height=13
 pad=6x6
 box-drawings-uses-font-glyphs=no
 include=/root/.config/foot/colors.ini
