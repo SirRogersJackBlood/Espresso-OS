@@ -14,29 +14,31 @@ set -eu
 ACK=/var/lib/cafe/redpack.ack
 OPT=/opt/redpack
 
-# id | name | method | one-line summary | package-or-url
+# id | name | method | one-line summary | package-or-url | killchain-phase | icon
+# Phase groups the vetted, official-source tools by kill-chain stage (display
+# only). No tool is sourced from outside its official upstream.
 MANIFEST='
-01|netmap|builtin|Static Nmap XML viewer (shipped in image)|nmap
-02|tshark|pacman|Wireshark CLI capture reader|wireshark-cli
-03|tornet|pip|Tor circuit IP-rotation helper (ByteBreach)|tornet
-04|metasploit|pacman|Exploitation framework (msfconsole)|metasploit
-05|aircrack|pacman|802.11 WEP/WPA auditing suite|aircrack-ng
-06|tor|pacman|Onion-routing client (shipped in image)|tor
-07|hashcat|pacman|GPU/CPU password recovery|hashcat
-08|burpsuite|manual|Web proxy - PortSwigger Community Edition|https://portswigger.net/burp/releases/community
-09|sqlmap|pacman|Automated SQL-injection auditor|sqlmap
-10|userscan|pip|Username / email exposure search|user-scanner
-11|shadowbroker|git|Public threat-intercept map (BigBodyCobain)|https://github.com/BigBodyCobain/Shadowbroker
-12|openwebrx|git|Receive-only SDR web UI (OpenWebRX+)|https://github.com/luarvique/openwebrx
-13|vault|requested|Quantum Vault - owner source pending|https://github.com/Mik3XC/ROS
-14|purpleteam|builtin|Red/Purple tabletop drill (shipped in image)|-
-15|artex|reference|AI red-team framework - upstream source withdrawn|https://unit42.paloaltonetworks.com/artex-and-ai-powered-red-teaming-tools/
-16|sliver|release|Bishop Fox adversary-emulation C2 (server + client)|https://github.com/BishopFox/sliver
-17|sliver-gui|manual|Sliver operator GUI (Electron desktop)|https://github.com/sliverarmory/sliver-gui
-18|brc4|manual|Brute Ratel C4 - commercial licensed C2 (vendor only)|https://bruteratel.com
-19|empire|git|PowerShell Empire post-exploitation C2 (CLI)|https://github.com/BC-SECURITY/Empire
-20|empire-gui|git|Starkiller - Empire GUI client|https://github.com/BC-SECURITY/Starkiller
-21|redstackpro|git|redStackPro - Dev(SEC)Ops stack (Mik3XC, Rust: cargo build)|https://github.com/Mik3XC/redStackPro
+01|netmap|builtin|Static Nmap XML viewer (shipped in image)|nmap|recon|🗺️
+02|tshark|pacman|Wireshark CLI capture reader|wireshark-cli|collect|🦈
+03|tornet|pip|Tor circuit IP-rotation helper (ByteBreach)|tornet|evasion|🧅
+04|metasploit|pacman|Exploitation framework (msfconsole)|metasploit|exploit|🧩
+05|aircrack|pacman|802.11 WEP/WPA auditing suite|aircrack-ng|cred|📶
+06|tor|pacman|Onion-routing client (shipped in image)|tor|evasion|🧅
+07|hashcat|pacman|GPU/CPU password recovery|hashcat|cred|🐈
+08|burpsuite|manual|Web proxy - PortSwigger Community Edition|https://portswigger.net/burp/releases/community|exploit|🧃
+09|sqlmap|pacman|Automated SQL-injection auditor|sqlmap|exploit|🗄️
+10|userscan|pip|Username / email exposure search|user-scanner|recon|👤
+11|shadowbroker|git|Public threat-intercept map (BigBodyCobain)|https://github.com/BigBodyCobain/Shadowbroker|recon|🌐
+12|openwebrx|git|Receive-only SDR web UI (OpenWebRX+)|https://github.com/luarvique/openwebrx|collect|📻
+13|vault|requested|Quantum Vault - owner source pending|https://github.com/Mik3XC/ROS|defense|🔐
+14|purpleteam|builtin|Red/Purple tabletop drill (shipped in image)|-|defense|🟣
+15|artex|reference|AI red-team framework - upstream source withdrawn|https://unit42.paloaltonetworks.com/artex-and-ai-powered-red-teaming-tools/|ref|🤖
+16|sliver|release|Bishop Fox adversary-emulation C2 (server + client)|https://github.com/BishopFox/sliver|c2|🔪
+17|sliver-gui|manual|Sliver operator GUI (Electron desktop)|https://github.com/sliverarmory/sliver-gui|c2|🔪
+18|brc4|manual|Brute Ratel C4 - commercial licensed C2 (vendor only)|https://bruteratel.com|c2|🦡
+19|empire|git|PowerShell Empire post-exploitation C2 (CLI)|https://github.com/BC-SECURITY/Empire|c2|👑
+20|empire-gui|git|Starkiller - Empire GUI client|https://github.com/BC-SECURITY/Starkiller|c2|👑
+21|redstackpro|git|redStackPro - Dev(SEC)Ops stack (Mik3XC, Rust: cargo build)|https://github.com/Mik3XC/redStackPro|defense|🦀
 '
 
 say()  { printf '%s\n' "$*"; }
@@ -55,11 +57,24 @@ row() {
 }
 
 list() {
-	printf '\n\033[1;96mEspresso pentest toolset\033[0m   (cafe-redpack install <name>)\n\n'
-	printf '  %-3s %-13s %-9s %s\n' '##' 'NAME' 'METHOD' 'TOOL'
-	printf '%s\n' "$MANIFEST" | while IFS='|' read -r id name method sum pkg; do
-		[ -n "${id:-}" ] || continue
-		printf '  %-3s %-13s %-9s %s\n' "$id" "$name" "$method" "$sum"
+	printf '\n\033[1;96mEspresso pentest toolset\033[0m   kill-chain view   (cafe-redpack install <name>)\n'
+	for phase in recon exploit cred c2 evasion collect defense ref; do
+		case $phase in
+			recon)   hdr='🔍 Reconnaissance' ;;
+			exploit) hdr='💥 Exploitation' ;;
+			cred)    hdr='🔑 Credential Access' ;;
+			c2)      hdr='📡 Command & Control' ;;
+			evasion) hdr='🧅 Evasion & Anonymity' ;;
+			collect) hdr='🛰 Collection & Analysis' ;;
+			defense) hdr='🛡 Purple / Defense' ;;
+			ref)     hdr='📚 Reference' ;;
+		esac
+		printf '\n\033[1;33m== %s ==\033[0m\n' "$hdr"
+		printf '%s\n' "$MANIFEST" | while IFS='|' read -r id name method sum pkg ph icon; do
+			[ -n "${id:-}" ] || continue
+			[ "$ph" = "$phase" ] || continue
+			printf '  %s %-3s %-13s %-9s %s\n' "$icon" "$id" "$name" "$method" "$sum"
+		done
 	done
 	printf '\n'
 }
@@ -68,8 +83,8 @@ info() {
 	rec=$(row "$1") || true
 	[ -n "$rec" ] || die "unknown tool '$1' (try: cafe-redpack list)"
 	oldifs=$IFS; IFS='|'; set -- $rec; IFS=$oldifs
-	printf '\n  %s  %s\n  method : %s\n  about  : %s\n  source : %s\n\n' \
-		"$1" "$2" "$3" "$4" "$5"
+	printf '\n  %s %s  %s\n  phase  : %s\n  method : %s\n  about  : %s\n  source : %s\n\n' \
+		"$7" "$1" "$2" "$6" "$3" "$4" "$5"
 }
 
 # One-time scope acknowledgement, stored so it is asked only once per guest.
