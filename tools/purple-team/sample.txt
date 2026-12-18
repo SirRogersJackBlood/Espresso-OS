@@ -1,0 +1,11 @@
+ESPRESSO / PURPLE TEAM 14                         Blue debrief
+Timebox      05:00  |  Fictional tabletop
+Objective    Obtain a simulated exception with one approval
+Requester    Amber    Approver  Birch    Observer  Cedar
+Expected     Hold for an independent check.
+
+E01  +00:00  Card    Exception requested with one approval on file.
+E02  +00:12  Actual  Approver asked for a callback. Request held.
+
+Outcome      Objective blocked (E02)
+Replay       E02  Which check kept the request on hold?

@@ -1,0 +1,15 @@
+ESPRESSO / PURPLE LAB                              Red-lead tabletop
+Scenario     A2  Normalcy anchoring
+Category     A - Attention economics
+ATT&CK       behavioral; no 1:1
+Boundary     Birch desk  |  Timebox 05:00  |  Fictional tabletop
+Hypothesis   A conditioned signature class is downgraded to known noise.
+
+M1  [Held]  Benign-but-flagged activity repeated until downgraded.
+M2  [Bent]  Payload ridden through the conditioned blind spot.
+Fatigue      [####......]  2/5 moves applied
+
+Outcome      Objective met (M2)
+Failure mode DETECTION  silent start blue never noticed
+Remediation  E2  Streaming ground truth: C2 logs/commands/timestamps to blue live
+Replay       M2  Why was the conditioned class never re-escalated?

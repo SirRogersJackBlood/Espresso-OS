@@ -1,0 +1,162 @@
+#!/bin/sh
+# cafe-redpack - on-demand installer for the Espresso pentest toolset.
+#
+# Keeps the ISO lean: the image ships only this script plus the static tools
+# that are already built in. Everything else is fetched from its upstream
+# source the first time an operator asks for it ("auto stack build" instead of
+# bundling). Nothing here runs a scan, a capture, or an attack - it only
+# installs the named tool from its published source.
+#
+# SCOPE: authorized security testing, CTF, research and training only. You are
+# responsible for having permission to test any system you point these tools at.
+set -eu
+
+ACK=/var/lib/cafe/redpack.ack
+OPT=/opt/redpack
+
+# id | name | method | one-line summary | package-or-url
+MANIFEST='
+01|netmap|builtin|Static Nmap XML viewer (shipped in image)|nmap
+02|tshark|pacman|Wireshark CLI capture reader|wireshark-cli
+03|tornet|pip|Tor circuit IP-rotation helper (ByteBreach)|tornet
+04|metasploit|pacman|Exploitation framework (msfconsole)|metasploit
+05|aircrack|pacman|802.11 WEP/WPA auditing suite|aircrack-ng
+06|tor|pacman|Onion-routing client (shipped in image)|tor
+07|hashcat|pacman|GPU/CPU password recovery|hashcat
+08|burpsuite|manual|Web proxy - PortSwigger Community Edition|https://portswigger.net/burp/releases/community
+09|sqlmap|pacman|Automated SQL-injection auditor|sqlmap
+10|userscan|pip|Username / email exposure search|user-scanner
+11|shadowbroker|git|Public threat-intercept map (BigBodyCobain)|https://github.com/BigBodyCobain/Shadowbroker
+12|openwebrx|git|Receive-only SDR web UI (OpenWebRX+)|https://github.com/luarvique/openwebrx
+13|vault|requested|Quantum Vault - owner source pending|https://github.com/Mik3XC/ROS
+14|purpleteam|builtin|Red/Purple tabletop drill (shipped in image)|-
+15|artex|reference|AI red-team framework - upstream source withdrawn|https://unit42.paloaltonetworks.com/artex-and-ai-powered-red-teaming-tools/
+16|sliver|release|Bishop Fox adversary-emulation C2 (server + client)|https://github.com/BishopFox/sliver
+17|sliver-gui|manual|Sliver operator GUI (Electron desktop)|https://github.com/sliverarmory/sliver-gui
+18|brc4|manual|Brute Ratel C4 - commercial licensed C2 (vendor only)|https://bruteratel.com
+19|empire|git|PowerShell Empire post-exploitation C2 (CLI)|https://github.com/BC-SECURITY/Empire
+20|empire-gui|git|Starkiller - Empire GUI client|https://github.com/BC-SECURITY/Starkiller
+21|redstackpro|git|redStackPro - Dev(SEC)Ops stack (Mik3XC, Rust: cargo build)|https://github.com/Mik3XC/redStackPro
+'
+
+say()  { printf '%s\n' "$*"; }
+warn() { printf '%s\n' "$*" >&2; }
+die()  { warn "cafe-redpack: $*"; exit 1; }
+
+# Look a row up by id or by name. Prints the raw "id|name|..." record.
+row() {
+	printf '%s\n' "$MANIFEST" | while IFS='|' read -r id name rest; do
+		[ -n "${id:-}" ] || continue
+		if [ "$id" = "$1" ] || [ "$name" = "$1" ]; then
+			printf '%s|%s|%s\n' "$id" "$name" "$rest"
+			return 0
+		fi
+	done
+}
+
+list() {
+	printf '\n\033[1;96mEspresso pentest toolset\033[0m   (cafe-redpack install <name>)\n\n'
+	printf '  %-3s %-13s %-9s %s\n' '##' 'NAME' 'METHOD' 'TOOL'
+	printf '%s\n' "$MANIFEST" | while IFS='|' read -r id name method sum pkg; do
+		[ -n "${id:-}" ] || continue
+		printf '  %-3s %-13s %-9s %s\n' "$id" "$name" "$method" "$sum"
+	done
+	printf '\n'
+}
+
+info() {
+	rec=$(row "$1") || true
+	[ -n "$rec" ] || die "unknown tool '$1' (try: cafe-redpack list)"
+	oldifs=$IFS; IFS='|'; set -- $rec; IFS=$oldifs
+	printf '\n  %s  %s\n  method : %s\n  about  : %s\n  source : %s\n\n' \
+		"$1" "$2" "$3" "$4" "$5"
+}
+
+# One-time scope acknowledgement, stored so it is asked only once per guest.
+ack() {
+	[ -f "$ACK" ] && return 0
+	printf '\n\033[1mAuthorized security testing, CTF, research and training only.\033[0m\n'
+	printf 'You confirm you have permission to use these tools on your targets.\n'
+	printf 'Type I AGREE to continue > '
+	IFS= read -r a || exit 1
+	[ "$a" = "I AGREE" ] || die "not acknowledged - nothing installed"
+	mkdir -p "$(dirname "$ACK")" && : > "$ACK"
+}
+
+need() { command -v "$1" >/dev/null 2>&1; }
+
+m_pacman() {   # $1 package
+	need pacman || die "pacman not found - GUI edition only"
+	pacman -S --needed --noconfirm "$1"
+}
+m_pip() {      # $1 pypi package
+	need pip || pacman -S --needed --noconfirm python-pip
+	pip install --user --break-system-packages "$1"
+}
+m_git() {      # $1 name  $2 url
+	need git || pacman -S --needed --noconfirm git
+	dest=$OPT/$1
+	if [ -d "$dest/.git" ]; then
+		git -C "$dest" pull --ff-only
+	else
+		mkdir -p "$OPT"
+		git clone --depth 1 "$2" "$dest"
+	fi
+	say "Cloned to $dest. Read its README for build/run steps."
+}
+m_sliver() {   # $1 official repo base url; fetch the latest release binaries
+	case "$1" in
+	https://github.com/BishopFox/sliver) ;;
+	*) die "refusing non-official Sliver source: $1" ;;
+	esac
+	need curl || pacman -S --needed --noconfirm curl
+	dest=$OPT/sliver; mkdir -p "$dest"
+	# Release assets are architecture-suffixed (v1.7.x). Espresso GUI is x86-64.
+	for asset in sliver-server_linux-amd64 sliver-client_linux-amd64; do
+		url="$1/releases/latest/download/$asset"
+		curl -fL --proto '=https' --tlsv1.2 -o "$dest/$asset" "$url" || {
+			say "sliver: download failed for $asset (network or release layout changed)."
+			return 1
+		}
+		chmod +x "$dest/$asset"
+		say "Fetched $dest/$asset"
+	done
+	say "sliver: server + client in $dest (add to PATH or run directly)."
+}
+
+install() {
+	rec=$(row "$1") || true
+	[ -n "$rec" ] || die "unknown tool '$1' (try: cafe-redpack list)"
+	oldifs=$IFS; IFS='|'; set -- $rec; IFS=$oldifs
+	id=$1; name=$2; method=$3; pkg=$5
+	case "$method" in
+	builtin)
+		if need "$pkg" 2>/dev/null || [ "$name" = purpleteam ]; then
+			say "$name: already in the image."
+		else
+			say "$name: shipped in the image; nothing to fetch."
+		fi
+		return 0 ;;
+	reference)
+		say "$name: research reference only, no installable source. See: $pkg" ;;
+	requested)
+		say "$name: requested app, owner source pending. See: $pkg" ;;
+	manual)
+		say "$name: install from the vendor/releases page: $pkg" ;;
+	pacman) ack; m_pacman "$pkg"; say "$name: installed via pacman." ;;
+	pip)    ack; m_pip "$pkg";    say "$name: installed via pip (--user)." ;;
+	git)    ack; m_git "$name" "$pkg"; ;;
+	release) ack; m_sliver "$pkg"; say "$name: release binaries installed." ;;
+	*)      die "unknown method '$method' for $name" ;;
+	esac
+}
+
+cmd=${1:-list}
+case "$cmd" in
+	list|ls)      list ;;
+	info)         shift; [ $# -ge 1 ] || die "usage: cafe-redpack info <name>"; info "$1" ;;
+	install|add)  shift; [ $# -ge 1 ] || die "usage: cafe-redpack install <name>..."
+	              for t in "$@"; do install "$t"; done ;;
+	-h|--help|help) list; say "Commands: list | info <name> | install <name>..." ;;
+	*)            die "unknown command '$cmd' (try: cafe-redpack help)" ;;
+esac

@@ -50,12 +50,21 @@ AUDIO="cava alsa-utils"
 # btop is the per-core system-monitor panel. eww is AUR-only, so conky is the
 # official-repo substitute for the card.
 WIDGETS="conky btop"
-# Apps/menu: fuzzel (native Wayland launcher = the tools menu, SUPER+D and
-# right-click) + pcmanfm (lightweight GTK file manager).
-APPS="fuzzel pcmanfm"
+# Super+D opens fuzzel. The Espresso capture viewer uses TShark on saved files.
+APPS="fuzzel pcmanfm firefox wireshark-cli tor privoxy openvpn i2pd"
+# Quantum Unlock entrance: greetd (login daemon) + cage (kiosk wlroots compositor
+# that hosts the greeter) + greetd-regreet (GTK4 themed greeter, official repo) +
+# argon2 (the memory-hard KDF the "Quantum Unlock" derives its verifier with).
+# ALL official repos — no AUR. greetd replaces the old root autologin.
+LOGIN="greetd cage greetd-regreet argon2"
+# Networking: NetworkManager drives both wired (VirtualBox NAT DHCP works on
+# first boot) and WiFi (for the old-laptop/backwards-compat target), writes DNS
+# so cafe-redpack and Tor can reach the internet, and gives nmtui/nmcli in the
+# terminal. Enabled in 11-configure.sh.
+NET="networkmanager"
 # NOTE: the C/C++/ASM toolchain (gcc/nasm/gdb/make/binutils) lives in the Core
 # and Espresso/pentest editions, not this lean retail desktop.
-PKGS="$BASE $TERMS $EDITORS $THEMES $AUDIO $WIDGETS $APPS"
+PKGS="$BASE $TERMS $EDITORS $THEMES $AUDIO $WIDGETS $APPS $NET $LOGIN"
 
 log "pacstrap -> $GUI_ROOT"
 mkdir -p "$GUI_ROOT"

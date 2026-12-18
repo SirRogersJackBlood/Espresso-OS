@@ -1,37 +1,97 @@
-# Tiny Arch-based OS (working name: Café OS / Espresso OS)
+# Espresso OS · Café OS
 
-A from-scratch, LFS-style build: custom kernel + custom BusyBox + initramfs,
-booted by GRUB on both legacy BIOS and UEFI. Built inside an Arch Linux VM.
+A from-scratch Arch-style OS family, built for old hardware and small footprints —
+a tiny hand-built core, a sleek software-rendered Hyprland desktop, and a
+busybox-tiny pentest edition. BIOS-first, low-RAM, VirtualBox-friendly.
 
-## Missions (every decision must respect these)
-1. **Backwards compatible** — x86_64 baseline (x86-64-v1), BIOS-first, low RAM.
-2. **Smallest shell-only mode** — target ISO 50–100 MB, runs from RAM.
-3. **Slim custom GUI later** — separate layer, never bloats the core.
+![Café OS](scripts/gui/assets/cafeos-wall.png)
 
 ## Editions
-| Edition | Contents |
-|---|---|
-| Tiny (core) | kernel + BusyBox (ash = `sh`), optional bash |
-| Pentest | core + 15–20 curated tools + own repo (RedTail-X, KRR) |
-| GUI | core + Hyprland (Wayland), ASCII-Magic aesthetic |
 
-## Phases
-0. Build VM (VirtualBox) — `docs/00-build-vm.md`
-1. Skeleton: kernel + BusyBox + initramfs + hybrid ISO (ISOLINUX + EFISTUB) ✅
-2. Firmware + networking: microcode, trimmed firmware, RedSquash pack, iw/wpa/DHCP ✅
-3. Shells: bash login + ASCII coffee identity ✅
-4. Kernel customization
-5. Own packages: RedTail-X (DarkRock), KRR
-6. Pentest layer
-7. GUI
-8. Branding + installer
+| Edition | What it is | Footprint |
+|---|---|---|
+| **Café Core** | Hand-built, static, shell-only. Max backwards compatibility, oldest machines, BIOS-first. | target 50–100 MB |
+| **Café GUI** | pacstrap Arch + Hyprland (software-GL), four themes, the Quantum Unlock greeter, the Purple Lab tabletop, and the on-demand pentest toolset. | ~1 GB ISO |
+| **Espresso (pentest)** | busybox-tiny, static C tools baked into the initramfs (netmap + the curated kit). No GTK/Wayland. | 50–100 MB |
 
-## Layout
+## Highlights
+
+- **Four themes** — Espresso (amber), Hacker-Chic Blue, Hacker-Chic Red, Cypher (cyan/magenta). `Super+T` cycles them; each recolors Waybar, fuzzel, cava and the panel glow.
+- **Quantum Unlock greeter** — an Argon2-backed console entrance whose "tumblers" animate while the KDF runs; difficulty (5–60 s) is chosen once at setup and tied to the root credential.
+- **Purple Lab** — a fictional, consented, offline red-lead tabletop (`purple-lab`) with an A–E scenario catalogue and a failure-mode debrief (detection / ingestion / process / capability).
+- **cafe-redpack** — an on-demand pentest toolset installer that keeps the ISO lean: tools are fetched from upstream only when asked. See [docs/redpack.md](docs/redpack.md).
+- **Software-rendered** — boots Hyprland with llvmpipe in VirtualBox with no 3D accel.
+
+## Screenshots
+
+> Theme art and boot splashes below are original (AI-generated) project art.
+> Live desktop captures are added from a VirtualBox boot.
+
+| Espresso | Hacker-Chic | Cypher |
+|---|---|---|
+| ![Espresso](scripts/gui/assets/espresso-wall.png) | ![Hacker-Chic](scripts/gui/assets/hackerchic-wall.png) | ![Cypher](scripts/gui/assets/cypher-wall.png) |
+
+Boot splash:
+
+![Boot splash](scripts/gui/assets/boot-splash-hackerchic.png)
+
+## Build
+
+Built in **WSL Arch as root** (the GUI rootfs lives outside `/mnt/c` so pacstrap
+can hold real ownership/device nodes). Output ISOs land in `out/`.
+
+```sh
+# GUI edition (pacstrap -> configure -> squash -> ISO)
+cd scripts/gui
+sh ./10-pacstrap.sh      # package set (networkmanager, hyprland, the greeter stack…)
+sh ./11-configure.sh     # themes, greeter, tools, menus, redpack
+sh ./12-squash.sh        # LiveOS/airootfs.sfs
+sh ./13-iso.sh           # hybrid BIOS ISO -> out/gui.iso
 ```
-docs/            guides per phase
-scripts/         POSIX sh build scripts (run inside the Arch VM)
-config/kernel/   kernel .config fragments
-config/busybox/  BusyBox .config
-rootfs/          files copied into the initramfs
-out/             build output (ignored)
+
+Tip: build with `OUT=/root/cafeout` (native disk) and copy the finished ISO to
+`/mnt/c`, so `xorriso` never stalls writing a 1 GB file across the drvfs mount.
+
+The curated console tools build standalone too:
+
+```sh
+cd tools/purple-lab && make test     # the C++ tabletop + its test suite
+cd tools/purple-team && make test    # the red/purple drill + debrief
 ```
+
+See [HANDOFF.md](HANDOFF.md) and [docs/pentest-map.md](docs/pentest-map.md) for the
+full tool map and roadmap.
+
+## Releases & the local pacman repo
+
+ISOs and packages are published on **GitHub Releases** (a pacman repo is just
+static files, so no server is needed). To consume the package channel natively,
+add it to `/etc/pacman.conf`:
+
+```ini
+[espresso]
+SigLevel = Optional TrustAll
+Server = https://github.com/SirRogersJackBlood/Espresso-OS/releases/latest/download
+```
+
+```sh
+sudo pacman -Sy
+sudo pacman -S netmap purple-lab        # project tools, straight from the repo
+```
+
+Official upstream tools (nmap, wireshark-cli, metasploit, tor, hashcat, sqlmap,
+aircrack-ng) come from the standard Arch mirrors; everything else is fetched
+on demand via `cafe-redpack install <tool>`.
+
+## Scope & ethics
+
+The pentest tooling is for **authorized security testing, CTF, research and
+training only.** `cafe-redpack`'s first install asks you to acknowledge this, and
+the Purple Lab tabletop is fictional, consented and offline by design — it models
+adversary behavior for defense, it is not an operational attack kit. See
+[docs/purple-team-threatmodel.md](docs/purple-team-threatmodel.md).
+
+## License
+
+Project tools are GPL-2.0-only unless noted. Third-party tools installed via
+`cafe-redpack` retain their own licenses.

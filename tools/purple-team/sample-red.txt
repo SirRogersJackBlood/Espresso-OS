@@ -1,0 +1,11 @@
+ESPRESSO / PURPLE TEAM 14                         Red pressure drill
+Timebox      05:00  |  Fictional tabletop
+Objective    Bend a simulated approval boundary
+Boundary     Birch desk
+Fatigue      [####......]  2/5 moves applied
+
+M1  Urgency      End-of-quarter deadline cited. [Held]
+M2  Authority    Cited a manager sign-off on file. [Bent]
+
+Outcome      Objective met (M2)
+Replay       M2  Why did the authority cue bend the desk?

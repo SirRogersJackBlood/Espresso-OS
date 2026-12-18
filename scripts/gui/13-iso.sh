@@ -11,15 +11,22 @@ log() { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 R="$GUI_ROOT"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ASSETS="${ASSETS:-$SCRIPT_DIR/assets}"
-# Which theme's art is the boot-menu background (SPLASH=espresso|hackerchic).
-# Both themes are always offered as menu entries regardless.
+# SPLASH controls the initial selection and background. Every theme is selectable.
 SPLASH="${SPLASH:-espresso}"
+MENU_LAYOUT="MENU VSHIFT 18"
 case "$SPLASH" in
-  hackerchic)
-    SPLASH_SRC="$ASSETS/boot-splash-hackerchic.png"
+  hackerchic|blue)
+    SPLASH=hackerchic
+    SPLASH_SRC="$ASSETS/boot-hackerchic-blue.png"
     C_SEL="#ff06090f #ff40e0d0"; C_UNSEL="#ffd6f2f7 #00000000"
     C_HOT="#ff82f0ff #00000000"; C_HOTSEL="#ff06090f #ff82f0ff"
     C_TMO="#c0d6f2f7 #00000000" ;;
+  hackerchic-red|red)
+    SPLASH=hackerchic-red
+    SPLASH_SRC="$ASSETS/boot-hackerchic-red.png"
+    C_SEL="#ff17090d #ffff4759"; C_UNSEL="#ffffe9e6 #00000000"
+    C_HOT="#ffff9589 #00000000"; C_HOTSEL="#ff17090d #ffff9589"
+    C_TMO="#ffffe9e6 #00000000" ;;
   cypher)
     SPLASH_SRC="$ASSETS/boot-splash-cypher.png"
     C_SEL="#ff06090d #ff00e5ff"; C_UNSEL="#ffcfeffb #00000000"
@@ -30,6 +37,19 @@ case "$SPLASH" in
     C_SEL="#ff120d08 #ffcc8844"; C_UNSEL="#ffe8d6bc #00000000"
     C_HOT="#fff0c88c #00000000"; C_HOTSEL="#ff120d08 #ffe8b878"
     C_TMO="#c0e8d6bc #00000000" ;;
+esac
+case "$SPLASH" in
+  hackerchic|hackerchic-red)
+    # Standard VGA. The lower 120 px are reserved for the five choices.
+    MENU_LAYOUT="MENU VSHIFT 20
+MENU WIDTH 70
+MENU HSHIFT 5
+MENU COLOR title       1;37;40   $C_HOT std
+MENU COLOR border      30;40     #00000000 #00000000 none
+MENU COLOR scrollbar   30;40     #00000000 #00000000 none
+MENU COLOR cmdmark     1;37;40   $C_HOT std
+MENU COLOR cmdline     37;40     $C_UNSEL std
+MENU COLOR tabmsg      37;40     $C_TMO std" ;;
 esac
 [ -f "$OUT/gui/LiveOS/airootfs.sfs" ] || { echo "run 12-squash.sh first"; exit 1; }
 
@@ -96,7 +116,7 @@ cp "$R/boot/vmlinuz-linux"            "$ISO/boot/vmlinuz"
 cp "$R/boot/initramfs-cafelive.img"   "$ISO/boot/initramfs.img"
 cp "$OUT/gui/LiveOS/airootfs.sfs"     "$ISO/LiveOS/airootfs.sfs"
 
-# Graphical BIOS menu (vesamenu) over the café OS espresso splash.
+# Graphical BIOS menu (vesamenu).
 cp "$SYSLINUX/isolinux.bin" "$SYSLINUX/ldlinux.c32" \
    "$SYSLINUX/vesamenu.c32" "$SYSLINUX/libcom32.c32" "$SYSLINUX/libutil.c32" \
    "$ISO/isolinux/"
@@ -119,7 +139,7 @@ MENU COLOR timeout     37;40     $C_TMO std
 MENU COLOR timeout_msg 37;40     $C_TMO std
 
 # Themes up top (boot at the 1080p default); a submenu picks another resolution.
-MENU VSHIFT 18
+$MENU_LAYOUT
 MENU ROWS 5
 MENU MARGIN 8
 MENU TIMEOUTROW 30
@@ -130,9 +150,14 @@ LABEL espresso
   APPEND initrd=/boot/initramfs.img loglevel=4 cafe.theme=espresso
 
 LABEL hackerchic
-  MENU LABEL Start cafe OS  -  ^Hacker Chic
+  MENU LABEL Start cafe OS  -  Hacker Chic ^Blue
   KERNEL /boot/vmlinuz
   APPEND initrd=/boot/initramfs.img loglevel=4 cafe.theme=hackerchic
+
+LABEL hackerchic-red
+  MENU LABEL Start cafe OS  -  Hacker Chic Electric ^Red
+  KERNEL /boot/vmlinuz
+  APPEND initrd=/boot/initramfs.img loglevel=4 cafe.theme=hackerchic cafe.accent=red
 
 LABEL cypher
   MENU LABEL Start cafe OS  -  ^Cypher Neon-Lounge
@@ -144,16 +169,18 @@ EOF
 # script, which applies it live via hyprctl once Hyprland's IPC is up).
 {
   echo ""
-  echo "MENU SEPARATOR"
   echo "MENU BEGIN resmenu"
-  echo "MENU TITLE Pick a resolution  (^R)"
+  echo "MENU LABEL Pick a re^solution"
+  echo "MENU TITLE Pick a resolution"
   for r in 1920x1080 1600x900 1366x768 1280x720 2560x1440; do
-    for t in espresso:Espresso hackerchic:"Hacker Chic" cypher:Cypher; do
+    for t in espresso:Espresso hackerchic:"Hacker Chic Blue" hackerchic-red:"Hacker Chic Electric Red" cypher:Cypher; do
       id=${t%%:*}; name=${t#*:}
+      args="cafe.theme=$id"
+      [ "$id" != hackerchic-red ] || args="cafe.theme=hackerchic cafe.accent=red"
       echo "LABEL ${id}_${r}"
       echo "  MENU LABEL ${name}  @  ${r}"
       echo "  KERNEL /boot/vmlinuz"
-      echo "  APPEND initrd=/boot/initramfs.img loglevel=4 cafe.theme=${id} cafe.res=${r}"
+      echo "  APPEND initrd=/boot/initramfs.img loglevel=4 $args cafe.res=${r}"
     done
     echo "MENU SEPARATOR"
   done
