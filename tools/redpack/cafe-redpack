@@ -34,7 +34,7 @@ MANIFEST='
 14|purpleteam|builtin|Red/Purple tabletop drill (shipped in image)|-|defense|🟣
 15|artex|reference|AI red-team framework - upstream source withdrawn|https://unit42.paloaltonetworks.com/artex-and-ai-powered-red-teaming-tools/|ref|🤖
 16|sliver|release|Bishop Fox adversary-emulation C2 (server + client)|https://github.com/BishopFox/sliver|c2|🔪
-17|sliver-gui|manual|Sliver operator GUI (Electron desktop)|https://github.com/sliverarmory/sliver-gui|c2|🔪
+17|sliver-gui|appimage|Sliver operator GUI (Electron AppImage)|https://github.com/sliverarmory/sliver-gui|c2|🔪
 18|brc4|manual|Brute Ratel C4 - commercial licensed C2 (vendor only)|https://bruteratel.com|c2|🦡
 19|empire|git|PowerShell Empire post-exploitation C2 (CLI)|https://github.com/BC-SECURITY/Empire|c2|👑
 20|empire-gui|git|Starkiller - Empire GUI client|https://github.com/BC-SECURITY/Starkiller|c2|👑
@@ -136,7 +136,30 @@ m_sliver() {   # $1 official repo base url; fetch the latest release binaries
 		chmod +x "$dest/$asset"
 		say "Fetched $dest/$asset"
 	done
-	say "sliver: server + client in $dest (add to PATH or run directly)."
+	# Put them on PATH automatically (strip the _linux-amd64 suffix).
+	ln -sf "$dest/sliver-server_linux-amd64" /usr/local/bin/sliver-server
+	ln -sf "$dest/sliver-client_linux-amd64" /usr/local/bin/sliver-client
+	say "sliver: 'sliver-server' and 'sliver-client' are now on your PATH."
+}
+m_sliver_gui() {   # $1 official sliverarmory/sliver-gui repo url; fetch latest Linux AppImage
+	case "$1" in
+	https://github.com/sliverarmory/sliver-gui) ;;
+	*) die "refusing non-official Sliver GUI source: $1" ;;
+	esac
+	need curl || pacman -S --needed --noconfirm curl
+	api="https://api.github.com/repos/sliverarmory/sliver-gui/releases/latest"
+	url=$(curl -fsSL -H "Accept: application/vnd.github+json" "$api" \
+		| grep -oE '"browser_download_url": "[^"]*linux-x86_64\.AppImage"' \
+		| head -1 | sed 's/.*": "//;s/"$//')
+	[ -n "$url" ] || { say "sliver-gui: could not find a Linux AppImage in the latest release."; return 1; }
+	dest=$OPT/sliver-gui; mkdir -p "$dest"
+	out="$dest/sliver-gui.AppImage"
+	curl -fL --proto '=https' --tlsv1.2 -o "$out" "$url" || {
+		say "sliver-gui: download failed ($url)."; return 1; }
+	chmod +x "$out"
+	ln -sf "$out" /usr/local/bin/sliver-gui
+	say "Fetched $out"
+	say "sliver-gui: run 'sliver-gui' (AppImage; needs FUSE - pacman -S fuse2 if missing)."
 }
 
 install() {
@@ -162,6 +185,7 @@ install() {
 	pip)    ack; m_pip "$pkg";    say "$name: installed via pip (--user)." ;;
 	git)    ack; m_git "$name" "$pkg"; ;;
 	release) ack; m_sliver "$pkg"; say "$name: release binaries installed." ;;
+	appimage) ack; m_sliver_gui "$pkg"; ;;
 	*)      die "unknown method '$method' for $name" ;;
 	esac
 }
