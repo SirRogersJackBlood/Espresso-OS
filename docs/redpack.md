@@ -1,10 +1,21 @@
 # cafe-redpack — on-demand pentest toolset
 
-The Espresso tool budget (15–20 tools) does **not** mean bundling 20 tools into
-the ISO. The image ships only what is small and static (netmap, the tabletop
+The ISO stays lean: it ships only what is small and static (netmap, the tabletop
 drill) plus one installer script, `cafe-redpack`. Everything heavier is fetched
 from its upstream source the first time an operator asks for it — an "auto
-stack build" instead of a bloated image.
+stack build" instead of a bloated image. Because the installers are a few KiB of
+metadata, the catalogue can grow large without touching ISO size.
+
+The catalogue is now **72 tools across 12 kill-chain categories** (Recon, OSINT,
+Exploitation & Web, Credential Access, C2, Evasion, Reverse Engineering & Mobile,
+Collection, Wordlists & Payloads, Labs & Practice, Purple/Defense, Reference).
+`cafe-redpack list` and the GUI menu render straight from the manifest, so this
+doc's table below covers the original core set — run `cafe-redpack list` for the
+authoritative, always-current catalogue.
+
+**Excluded by policy:** offensive malware with no authorized-testing use is not
+catalogued (e.g. SpyNote and other RATs/stalkerware). cafe-redpack installs
+legitimate, upstream-sourced security tools only.
 
 **Scope:** authorized security testing, CTF, research and training only. The
 first `install` asks the operator to acknowledge this once per guest. Nothing in
@@ -13,7 +24,7 @@ this suite runs a scan, capture or attack — it only installs the named tool.
 ## Use
 
 ```sh
-cafe-redpack list                 # show the 15 catalogued tools and methods
+cafe-redpack list                 # kill-chain view of all catalogued tools
 cafe-redpack info metasploit      # source, method and summary for one tool
 cafe-redpack install hashcat      # fetch + install one (or several) tools
 ```

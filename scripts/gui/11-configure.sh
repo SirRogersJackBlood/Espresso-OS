@@ -1051,13 +1051,27 @@ install -m644 "$tabletop/sample.txt" "$R/usr/share/cafe/sample-purple.txt"
 # ISO stays lean; the heavier tools (items 2-13, 15) are fetched from their
 # upstream sources the first time the operator runs `cafe-redpack install`.
 install -m755 "$ROOT_DIR/tools/redpack/cafe-redpack" "$R/usr/bin/cafe-redpack"
+install -m755 "$SCRIPT_DIR/cafe-redpack-menu.sh" "$R/usr/bin/cafe-redpack-menu"
+# Primary launcher: the graphical two-level picker (category -> tool -> install),
+# so there's no scrolling a CLI list.
 cat > "$R/usr/share/applications/cafe-redpack.desktop" <<'EOT'
 [Desktop Entry]
 Type=Application
 Name=Pentest · Toolbox
-Comment=Install extra pentest tools on demand (cafe-redpack).
+Comment=Browse the pentest toolset by category and install with one click.
 Icon=foot
-Exec=foot --app-id=cafe-pentest -o colors-dark.alpha=0.97 -W 84x30 -T "Toolbox" -e bash -lc 'cafe-redpack list; exec bash'
+Exec=cafe-redpack-menu
+Terminal=false
+Categories=Utility;
+EOT
+# Secondary: the full CLI list, for operators who prefer the terminal.
+cat > "$R/usr/share/applications/cafe-redpack-list.desktop" <<'EOT'
+[Desktop Entry]
+Type=Application
+Name=Pentest · Toolbox (CLI)
+Comment=Full cafe-redpack catalogue in a terminal.
+Icon=foot
+Exec=foot --app-id=cafe-pentest -o colors-dark.alpha=0.97 -W 92x34 -T "Toolbox" -e bash -lc 'cafe-redpack list; exec bash'
 Terminal=false
 Categories=Utility;
 EOT

@@ -39,6 +39,57 @@ MANIFEST='
 19|empire|git|PowerShell Empire post-exploitation C2 (CLI)|https://github.com/BC-SECURITY/Empire|c2|👑
 20|empire-gui|git|Starkiller - Empire GUI client|https://github.com/BC-SECURITY/Starkiller|c2|👑
 21|redstackpro|git|redStackPro - Dev(SEC)Ops stack (Mik3XC, Rust: cargo build)|https://github.com/Mik3XC/redStackPro|defense|🦀
+22|subfinder|git|Passive subdomain enumeration (ProjectDiscovery)|https://github.com/projectdiscovery/subfinder|recon|🌐
+23|httpx|git|Fast HTTP probing toolkit (ProjectDiscovery)|https://github.com/projectdiscovery/httpx|recon|📡
+24|amass|git|Attack-surface mapping and asset discovery (OWASP)|https://github.com/owasp-amass/amass|recon|🗺️
+25|photon|git|Fast web crawler for URLs and endpoints (s0md3v)|https://github.com/s0md3v/Photon|recon|🕷️
+26|sn1per|git|Automated recon and assessment framework (1N3)|https://github.com/1N3/Sn1per|recon|🎯
+27|bbot|pip|Recon automation for attack-surface discovery|bbot|recon|🤖
+28|fscan|git|Fast internal network discovery scanner|https://github.com/shadow1ng/fscan|recon|📶
+29|oneforall|git|Subdomain discovery and aggregation (shmilyty)|https://github.com/shmilyty/OneForAll|recon|🧩
+30|theharvester|git|Emails/hosts/domains OSINT collector (laramies)|https://github.com/laramies/theHarvester|osint|🌾
+31|web-check|git|Website intelligence and analysis dashboard|https://github.com/lissy93/web-check|osint|🔎
+32|mrholmes|git|OSINT tool for domains, usernames, phone numbers|https://github.com/Lucksi/Mr.Holmes|osint|🕵️
+33|radare2|pacman|Reverse-engineering and binary analysis framework|radare2|re|🔬
+34|cutter|git|GUI reverse-engineering frontend (Rizin)|https://github.com/rizinorg/cutter|re|🔪
+35|imhex|git|Hex editor built for reverse engineers (WerWolv)|https://github.com/WerWolv/ImHex|re|🔣
+36|detect-it-easy|git|Identify file types, packers, compilers (DiE)|https://github.com/horsicq/Detect-It-Easy|re|🔍
+37|ciphey|pip|Automatic decryption and decoding tool (bee-san)|ciphey|re|🔐
+38|mobsf|git|Mobile app security analysis framework (MobSF)|https://github.com/MobSF/Mobile-Security-Framework-MobSF|re|📱
+39|mvt|pip|Mobile Verification Toolkit - device forensics|mvt|re|📲
+40|mastg|reference|OWASP Mobile App Security Testing Guide|https://github.com/OWASP/mastg|re|📖
+41|ffuf|git|Fast web fuzzer for content discovery|https://github.com/ffuf/ffuf|exploit|💨
+42|xray|git|Web vulnerability scanner (chaitin)|https://github.com/chaitin/xray|exploit|☠️
+43|pentestgpt|pip|AI-assisted pentest workflow helper (GreyDGL)|pentestgpt|exploit|🧠
+44|pentesterflow|git|Agentic AI pentest terminal assistant|https://github.com/PentesterFlow/agent|exploit|🤖
+45|seclists|git|Wordlists for discovery, fuzzing, testing|https://github.com/danielmiessler/SecLists|wordlist|📜
+46|payloads-att|git|Attack payloads and bypass techniques collection|https://github.com/swisskyrepo/PayloadsAllTheThings|wordlist|🧨
+47|juice-shop|git|Intentionally vulnerable web app for training|https://github.com/juice-shop/juice-shop|lab|🧃
+48|dvwa|git|Damn Vulnerable Web Application (training)|https://github.com/digininja/DVWA|lab|🧪
+49|lynis|pacman|Security auditing and hardening (Linux/Unix)|lynis|defense|🩺
+50|osquery|git|Query the OS with SQL-like syntax (osquery)|https://github.com/osquery/osquery|defense|🔎
+51|wazuh|git|Open-source XDR and SIEM platform (Wazuh)|https://github.com/wazuh/wazuh|defense|🛰️
+52|trufflehog|git|Scan repos and infra for leaked secrets|https://github.com/trufflesecurity/trufflehog|defense|🐷
+53|prowler|pip|Cloud security posture and compliance checks|prowler|defense|☁️
+54|kubescape|git|Kubernetes security and posture management|https://github.com/kubescape/kubescape|defense|⚓
+55|sigma|git|Generic detection-rule format (SigmaHQ)|https://github.com/SigmaHQ/sigma|defense|📐
+56|codeql|reference|Semantic code-analysis engine (GitHub)|https://github.com/github/codeql|defense|🔬
+57|oss-fuzz|reference|Continuous fuzzing infrastructure for OSS (Google)|https://github.com/google/oss-fuzz|defense|🌀
+58|hacktricks|reference|Massive practical pentesting wiki|https://github.com/HackTricks-wiki/hacktricks|ref|📘
+59|h4cker|reference|Large security learning collection (h4cker)|https://github.com/The-Art-of-Hacking/h4cker|ref|📗
+60|awesome-pentest|reference|Curated pentest tools and resources|https://github.com/enaqx/awesome-pentest|ref|📑
+61|awesome-hacking|reference|Curated hacking and security resources|https://github.com/Hack-with-Github/Awesome-Hacking|ref|📑
+62|awesome-security|reference|Security tools, libraries, resources collection|https://github.com/sbilly/awesome-security|ref|📑
+63|awesome-websec|reference|Curated web application security references|https://github.com/qazbnm456/awesome-web-security|ref|📑
+64|pentesting-bible|reference|Large pentesting notes and techniques collection|https://github.com/blaCCkHatHacEEkr/PENTESTING-BIBLE|ref|📕
+65|hacker101|reference|HackerOne educational web-security material|https://github.com/Hacker0x01/hacker101|ref|🎓
+66|90days-cyber|reference|90-day cybersecurity skills roadmap|https://github.com/farhanashrafdev/90DaysOfCyberSecurity|ref|📅
+67|bugbounty-start|reference|Beginner bug-bounty resources (nahamsec)|https://github.com/nahamsec/Resources-for-Beginner-Bug-Bounty-Hunters|ref|🐞
+68|awesome-ctf|reference|CTF tools, frameworks, tutorials collection|https://github.com/apsdehal/awesome-ctf|ref|🚩
+69|cheatsheets|reference|OWASP application-security cheat sheets|https://github.com/OWASP/CheatSheetSeries|ref|📄
+70|api-sec-checklist|reference|API security review checklist (shieldfy)|https://github.com/shieldfy/API-Security-Checklist|ref|✅
+71|gtfobins|reference|Unix binaries for privilege and bypass research|https://github.com/GTFOBins/GTFOBins.github.io|ref|🐧
+72|awesome-threatintel|reference|Curated threat-intelligence resources|https://github.com/hslatman/awesome-threat-intelligence|ref|🧵
 '
 
 say()  { printf '%s\n' "$*"; }
@@ -58,14 +109,18 @@ row() {
 
 list() {
 	printf '\n\033[1;96mEspresso pentest toolset\033[0m   kill-chain view   (cafe-redpack install <name>)\n'
-	for phase in recon exploit cred c2 evasion collect defense ref; do
+	for phase in recon osint exploit cred c2 evasion re collect wordlist lab defense ref; do
 		case $phase in
 			recon)   hdr='🔍 Reconnaissance' ;;
-			exploit) hdr='💥 Exploitation' ;;
+			osint)   hdr='🕵️ OSINT' ;;
+			exploit) hdr='💥 Exploitation & Web' ;;
 			cred)    hdr='🔑 Credential Access' ;;
 			c2)      hdr='📡 Command & Control' ;;
 			evasion) hdr='🧅 Evasion & Anonymity' ;;
+			re)      hdr='🔬 Reverse Engineering & Mobile' ;;
 			collect) hdr='🛰 Collection & Analysis' ;;
+			wordlist) hdr='📜 Wordlists & Payloads' ;;
+			lab)     hdr='🧪 Labs & Practice' ;;
 			defense) hdr='🛡 Purple / Defense' ;;
 			ref)     hdr='📚 Reference' ;;
 		esac
@@ -157,9 +212,15 @@ m_sliver_gui() {   # $1 official sliverarmory/sliver-gui repo url; fetch latest 
 	curl -fL --proto '=https' --tlsv1.2 -o "$out" "$url" || {
 		say "sliver-gui: download failed ($url)."; return 1; }
 	chmod +x "$out"
-	ln -sf "$out" /usr/local/bin/sliver-gui
+	# Electron/Chromium refuses its sandbox as uid 0; a wrapper adds
+	# --no-sandbox only when run as root (normal user runs sandboxed).
+	cat > /usr/local/bin/sliver-gui <<WRAP
+#!/bin/sh
+if [ "\$(id -u)" = 0 ]; then exec "$out" --no-sandbox "\$@"; else exec "$out" "\$@"; fi
+WRAP
+	chmod +x /usr/local/bin/sliver-gui
 	say "Fetched $out"
-	say "sliver-gui: run 'sliver-gui' (AppImage; needs FUSE - pacman -S fuse2 if missing)."
+	say "sliver-gui: run 'sliver-gui' (root-safe wrapper; AppImage needs FUSE - pacman -S fuse2 if missing)."
 }
 
 install() {
@@ -193,6 +254,7 @@ install() {
 cmd=${1:-list}
 case "$cmd" in
 	list|ls)      list ;;
+	raw)          printf '%s\n' "$MANIFEST" | while IFS= read -r l; do [ -n "$l" ] && printf '%s\n' "$l"; done ;;
 	info)         shift; [ $# -ge 1 ] || die "usage: cafe-redpack info <name>"; info "$1" ;;
 	install|add)  shift; [ $# -ge 1 ] || die "usage: cafe-redpack install <name>..."
 	              for t in "$@"; do install "$t"; done ;;
